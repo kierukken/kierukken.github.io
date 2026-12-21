@@ -69,3 +69,17 @@ test('section index and skip are reachable by keyboard with an amber focus ring'
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Output rendered' })).toBeDisabled();
 });
+test('hero is final within 4000 ms of navigation even when webfonts are slow (R9)', async ({ page }, info) => {
+  await page.route('**/*.woff2', async (route) => {
+    await new Promise((r) => setTimeout(r, 600));
+    await route.continue();
+  });
+  const t0 = Date.now();
+  await page.goto('/');
+  await expect(page.locator('[data-spec="hero-2"]')).toHaveClass(/is-complete/, { timeout: 4000 });
+  const ms = Date.now() - t0;
+  console.log(`HERO ${info.project.name} fonts +600 ms: complete at ${ms} ms`);
+  expect(ms).toBeLessThanOrEqual(4000);
+  await expect(page.locator('[data-spec="hero-1"] .spec-layer')).toHaveText('Charlie is an ML engineer.');
+  await expect(page.locator('[data-spec="hero-2"] .spec-layer')).toHaveText('Speaks English · 中文 (intermediate).');
+});

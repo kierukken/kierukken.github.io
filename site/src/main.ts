@@ -18,8 +18,8 @@ import { SCRIPTS } from './spec/scripts.ts';
 import { SpecLine } from './spec/specLine.ts';
 import { mountSkipButton } from './ui/skipButton.ts';
 
-/** Max wait for webfonts before animating anyway (fallback metrics are fine, just not ideal). */
-const FONT_WAIT_MS = 1500;
+/** Max wait for webfonts before body decoding starts anyway (fallback metrics are fine, just not ideal). */
+const FONT_WAIT_MS = 1000;
 
 type Spec = { line: SpecLine; el: HTMLElement };
 
@@ -82,9 +82,12 @@ async function init(): Promise<void> {
   onSkip(() => paras.forEach((p) => p.state !== 'done' && p.complete()));
   mountSkipButton(document.body);
 
+  // The hero does not wait for webfonts: its budget (R9: both lines final within 4 s of navigation)
+  // has no room for a slow font load. Its layer is plain reflowing text, so a late font swap is
+  // harmless. Body decoding measures token boxes, so it waits (capped).
+  startSpec(specLines);
   if (!prefersReducedMotion() && !isSkipped()) await fontsReady();
   initScroll();
-  startSpec(specLines);
   const director = createDirector(paras);
 
   let generating = false;
