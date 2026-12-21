@@ -26,6 +26,14 @@ export function createVelocityTracker(now: number, y = 0): {
     sample(y, t) {
       const dt = t - lastT;
       if (dt < MIN_DT_MS) return; // too small: accumulate into the next sample
+      if (t - lastMoveT > IDLE_MS) {
+        // after a pause: drop stale smoothing and re-baseline so the gap isn't one slow move
+        if (y !== lastY) lastMoveT = t;
+        v = 0;
+        lastY = y;
+        lastT = t;
+        return;
+      }
       const inst = ((y - lastY) / dt) * 1000;
       v = v * (1 - SMOOTH) + inst * SMOOTH;
       if (y !== lastY) lastMoveT = t;

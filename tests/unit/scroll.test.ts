@@ -29,3 +29,24 @@ test('decays to 0 when idle', () => {
   expect(tr.value(160)).toBeGreaterThan(1000);
   expect(tr.value(400)).toBe(0);
 });
+
+test('stale speed does not leak across a pause', () => {
+  const tr = createVelocityTracker(0, 0);
+  let t = 0;
+  let y = 0;
+  for (; t < 320; ) {
+    t += 16;
+    y += 96; // 6000 px/s
+    tr.sample(y, t);
+  }
+  expect(tr.value(t)).toBeGreaterThan(5000);
+  t += 1000; // pause
+  const after: number[] = [];
+  for (let i = 0; i < 5; i++) {
+    t += 16;
+    y += 1.6; // 100 px/s
+    tr.sample(y, t);
+    after.push(Math.abs(tr.value(t)));
+  }
+  for (const v of after) expect(v).toBeLessThan(500);
+});
