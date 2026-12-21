@@ -13,8 +13,9 @@ export const T = {
   boxDrawMs: 260,
   boxGreyAtMs: 280,
   boxGoneAtMs: 750,
-  fastChunk: 8,
-  fastPassMs: 40,
+  /** One forward pass per k tokens even when fast, so every pass event is honest (accepted ≤ k). */
+  fastChunk: 4,
+  fastPassMs: 20,
 } as const;
 
 /** Wall-clock time one forward pass occupies before the next pass starts. */

@@ -33,7 +33,8 @@ test('40-token paragraphs average ~2.5–3 s in full mode across seeds', () => {
 });
 test('fast mode chunks by fastChunk and never rejects', () => {
   const ps = planPasses(20, createRng(1), 'fast');
-  expect(ps.map(p => p.count)).toEqual([T.fastChunk, T.fastChunk, 4]);
+  expect(ps.map(p => p.count)).toEqual([4, 4, 4, 4, 4]);
+  expect(T.fastChunk).toBeLessThanOrEqual(4);
   expect(ps.some(p => p.rejected)).toBe(false);
 });
 test('candidates are a valid distribution with the winner first', () => {

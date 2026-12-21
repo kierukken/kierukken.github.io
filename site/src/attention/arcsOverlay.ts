@@ -61,7 +61,7 @@ export class ArcsOverlay {
   }
 
   private onPass(e: PassEvent): void {
-    if (isSkipped() || prefersReducedMotion()) return;
+    if (e.mode === 'fast' || isSkipped() || prefersReducedMotion()) return; // no arcs on regeneration
     const t = e.last;
     const tokens = e.para.tokens;
     if (t <= 0 || t >= tokens.length) return;

@@ -12,6 +12,7 @@ export type PassEvent = {
   count: number;
   k: 4;
   rejected: boolean;
+  mode: DecodeMode;
   candidates: Candidate[];
 };
 
@@ -304,6 +305,7 @@ export class DecodeParagraph {
         count: pass.count,
         k: 4,
         rejected: pass.rejected,
+        mode,
         candidates: makeCandidates(this.tokens[last], rng, this.pool),
       };
       for (const cb of [...this.listeners]) cb(ev);

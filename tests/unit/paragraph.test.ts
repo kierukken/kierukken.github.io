@@ -166,3 +166,30 @@ test('css: decode layer is not selectable, sr-text is (jsdom cannot compute; che
   expect(decodeCss).toMatch(/\.decode-layer\s*\{[^}]*user-select:\s*none/);
   expect(baseCss).toMatch(/\.sr-text\s*\{[^}]*user-select:\s*text/);
 });
+
+// Final review #1: the net panel prints `accepted ${count}/4`, so no pass may carry more than k tokens.
+test('every PassEvent carries at most k tokens and its mode: full, fast and after hurry()', async () => {
+  const runs: { mode: 'full' | 'fast' | 'hurry'; ev: PassEvent[] }[] = [];
+  for (const mode of ['full', 'fast', 'hurry'] as const) {
+    document.body.innerHTML = '';
+    const p = new DecodeParagraph(make(LONG), { seed: 5 });
+    const ev: PassEvent[] = []; p.onPass((e) => ev.push(e));
+    const d = p.generate(mode === 'fast' ? 'fast' : 'full');
+    if (mode === 'hurry') { await vi.advanceTimersByTimeAsync(150); p.hurry(); }
+    await vi.runAllTimersAsync(); await d;
+    runs.push({ mode, ev });
+  }
+  for (const { mode, ev } of runs) {
+    expect(ev.flatMap((e) => e.indices)).toEqual(LONG.map((_, i) => i));
+    for (const e of ev) {
+      expect(e.count).toBeLessThanOrEqual(e.k);
+      expect(e.indices).toHaveLength(e.count);
+      if (mode === 'full') expect(e.mode).toBe('full');
+      if (mode === 'fast') expect(e.mode).toBe('fast');
+    }
+    if (mode === 'hurry') {
+      expect(ev[0].mode).toBe('full');
+      expect(ev[ev.length - 1].mode).toBe('fast');
+    }
+  }
+});

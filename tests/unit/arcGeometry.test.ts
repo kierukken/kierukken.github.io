@@ -1,7 +1,7 @@
 import { expect, test } from 'vitest';
 import { arcCurve } from '../../site/src/attention/arcGeometry.ts';
 import { ArcsOverlay } from '../../site/src/attention/arcsOverlay.ts';
-import type { DecodeParagraph } from '../../site/src/decode/paragraph.ts';
+import type { DecodeParagraph, PassEvent } from '../../site/src/decode/paragraph.ts';
 
 type B = { x: number; y: number; w: number; h: number };
 
@@ -83,4 +83,26 @@ test('endpoints measure the word (.tok-w), not the token span whose leading spac
   expect(c[6]).toBe(20); // centre of the word, not of the two-line union (150)
   expect(c[7]).toBe(26); // just above the word's top
   o.destroy();
+});
+
+// Final review #10: spec 7.4 rule 5, fast regeneration shows no arcs.
+test('no arcs for fast passes; full passes still draw', () => {
+  let raf = 0;
+  const realRaf = window.requestAnimationFrame;
+  window.requestAnimationFrame = (() => ++raf) as typeof window.requestAnimationFrame;
+  try {
+    const els = Array.from({ length: 8 }, () => document.createElement('span'));
+    let cb: ((e: PassEvent) => void) | null = null;
+    const p = { ...fakePara(els), tokens: els.map(() => ' x'), onPass: (f: (e: PassEvent) => void) => { cb = f; return () => {}; } } as unknown as DecodeParagraph;
+    const o = new ArcsOverlay();
+    o.attach(p);
+    const ev = (mode: 'full' | 'fast'): PassEvent => ({ para: p, indices: [4, 5], last: 5, count: 2, k: 4, rejected: false, mode, candidates: [] });
+    cb!(ev('fast'));
+    expect(raf).toBe(0);
+    cb!(ev('full'));
+    expect(raf).toBe(1);
+    o.destroy();
+  } finally {
+    window.requestAnimationFrame = realRaf;
+  }
 });

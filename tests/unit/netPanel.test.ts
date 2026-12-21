@@ -17,6 +17,7 @@ afterEach(() => {
 
 const para = (state: string) => ({ state }) as unknown as DecodeParagraph;
 const ev = (p: DecodeParagraph, last: number, count = 4): PassEvent => ({
+  mode: 'full',
   para: p,
   indices: [],
   last,
