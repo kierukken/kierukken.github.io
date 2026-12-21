@@ -69,3 +69,9 @@ test('rejected draft differs from winner and keeps leading-space convention', ()
 test('same seed gives same plan', () => {
   expect(planPasses(60, createRng(9), 'full')).toEqual(planPasses(60, createRng(9), 'full'));
 });
+test('canReject vetoes a rejection without changing the pass plan', () => {
+  const free = planPasses(500, createRng(3), 'full');
+  const vetoed = planPasses(500, createRng(3), 'full', 4, (i) => i % 2 === 0);
+  expect(vetoed.map((p) => [p.start, p.count])).toEqual(free.map((p) => [p.start, p.count]));
+  vetoed.forEach((p, i) => expect(p.rejected).toBe(free[i].rejected && (p.start + p.count - 1) % 2 === 0));
+});

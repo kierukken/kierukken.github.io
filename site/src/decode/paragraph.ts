@@ -119,7 +119,8 @@ export class DecodeParagraph {
     this._state = 'generating';
     this.mode = mode;
     const rng = createRng(this.seed);
-    const passes = planPasses(this.tokens.length, rng, mode);
+    // A struck draft sits before its winner; only reject where that falls between words.
+    const passes = planPasses(this.tokens.length, rng, mode, 4, (i) => /^\s/.test(this.tokens[i]));
     if (passes.length === 0) {
       this._state = 'done';
       return Promise.resolve();

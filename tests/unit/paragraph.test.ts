@@ -16,9 +16,11 @@ function make(tokens: string[]): HTMLElement {
   document.body.append(p);
   return p;
 }
+/** Same rule DecodeParagraph uses: a draft is only struck right before a word-initial token. */
+const wordInitial = (toks: string[]) => (i: number) => /^\s/.test(toks[i]);
 function findSeedWithRejection(toks: string[]): number {
   for (let s = 0; s < 1000; s++) {
-    if (planPasses(toks.length, createRng(s), 'full').some((p) => p.rejected)) return s;
+    if (planPasses(toks.length, createRng(s), 'full', 4, wordInitial(toks)).some((p) => p.rejected)) return s;
   }
   throw new Error('no seed');
 }
@@ -115,7 +117,7 @@ test('falls back to splitting normalized text without data-tokens', () => {
 
 function seedRejectedBeforeLast(toks: string[]): number {
   for (let s = 0; s < 5000; s++) {
-    const ps = planPasses(toks.length, createRng(s), 'full');
+    const ps = planPasses(toks.length, createRng(s), 'full', 4, wordInitial(toks));
     if (ps.length >= 2 && ps[ps.length - 2].rejected) return s;
   }
   throw new Error('no seed');
@@ -192,4 +194,26 @@ test('every PassEvent carries at most k tokens and its mode: full, fast and afte
       expect(ev[ev.length - 1].mode).toBe('fast');
     }
   }
+});
+
+// Final review #9: a struck draft must never be spliced into a word ("L~~125~~ately", "7~~the~~B").
+test('across seeds, a struck draft only ever precedes a word-initial token (leading space)', async () => {
+  let rejections = 0;
+  for (let seed = 0; seed < 60; seed++) {
+    document.body.innerHTML = '';
+    const p = new DecodeParagraph(make(TOKS), { seed });
+    const added: Element[] = [];
+    const mo = new MutationObserver((recs) => recs.forEach((r) => r.addedNodes.forEach((n) => n instanceof Element && added.push(n))));
+    mo.observe(layer(p.el), { childList: true });
+    const d = p.generate('full'); await vi.runAllTimersAsync(); await d;
+    mo.disconnect();
+    added.forEach((n, i) => {
+      if (!n.classList.contains('tok-rej')) return;
+      rejections++;
+      const winner = added.slice(i + 1).find((m) => m.classList.contains('tok'))!;
+      expect(winner.textContent).toMatch(/^\s/);
+    });
+    expect(layer(p.el).textContent).toBe(text);
+  }
+  expect(rejections).toBeGreaterThan(0);
 });

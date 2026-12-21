@@ -5,6 +5,8 @@ export function planPasses(
   rng: () => number,
   mode: DecodeMode,
   k = 4,
+  /** Whether the draft for token i may be struck (it sits right before token i). Never consumes rng. */
+  canReject: (i: number) => boolean = () => true,
 ): Pass[] {
   const passes: Pass[] = [];
   let start = 0;
@@ -19,7 +21,11 @@ export function planPasses(
     let want = k;
     if (rng() >= 0.7) want = rng() < 0.5 ? 2 : 3;
     const count = Math.min(want, remaining);
-    passes.push({ start, count, rejected: count < k && start + count < tokenCount });
+    passes.push({
+      start,
+      count,
+      rejected: count < k && start + count < tokenCount && canReject(start + count - 1),
+    });
     start += count;
   }
   return passes;
