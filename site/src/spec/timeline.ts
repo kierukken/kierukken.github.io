@@ -17,6 +17,8 @@ export const TL = {
   rejectMs: 260,
   dissolveMs: 180,
   storyHoldMs: 500,
+  /** Delay from the strike to the correction appearing. */
+  replaceDelayMs: 110,
 } as const;
 
 /** How long an event keeps animating. Reject covers strike, optional hold, replace. */
@@ -67,8 +69,8 @@ export function buildTimeline(s: SpecScript): SpecEvent[] {
       for (let i = p.accept + 1; i < n; i++) {
         ev.push({ at: verdictAt, kind: 'dissolve', pass, index: i, text: p.drafts[i] });
       }
-      // The next round of speculation starts while the correction settles.
-      start = verdictAt + (p.story ? TL.storyHoldMs : 0);
+      // The next round is conditioned on the correction, so it starts once the correction is on screen.
+      start = verdictAt + (p.story ? TL.storyHoldMs : 0) + TL.replaceDelayMs;
     } else {
       start = verdictAt;
     }

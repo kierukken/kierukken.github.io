@@ -5,7 +5,7 @@ import { ghostsFor, type SpecScript } from './script.ts';
 import { buildTimeline, TL, type SpecEvent } from './timeline.ts';
 
 const GHOST_OPACITY = [0.22, 0.12, 0.06];
-const REPLACE_AFTER_STRIKE_MS = 110;
+const REPLACE_AFTER_STRIKE_MS = TL.replaceDelayMs;
 const SETTLE_AFTER_ACCEPT_MS = 700;
 
 function tokSpan(cls: string, text: string): HTMLElement {

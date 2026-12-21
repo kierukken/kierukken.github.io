@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { SCRIPTS } from '../../site/src/spec/scripts.ts';
 import { scriptOutput } from '../../site/src/spec/script.ts';
-import { buildTimeline, timelineDuration } from '../../site/src/spec/timeline.ts';
+import { buildTimeline, timelineDuration, TL } from '../../site/src/spec/timeline.ts';
 import { formatSpecHud } from '../../site/src/spec/hud.ts';
 import { SpecLine } from '../../site/src/spec/specLine.ts';
 import { resetSkipForTests, triggerSkip } from '../../site/src/core/skip.ts';
@@ -51,10 +51,33 @@ test('timeline is time-ordered and story passes hold the struck draft', () => {
   expect(timelineDuration(SCRIPTS['hero-1']) - plain).toBeGreaterThanOrEqual(500);
 });
 test('accepts follow the scan; drafts after the mismatch dissolve', () => {
-  const t = buildTimeline(SCRIPTS['about']);
+  const base = SCRIPTS['projects'];
+  const t = buildTimeline({ ...base, passes: [{ drafts: ['a', 'b', 'c', 'd'], accept: 1, correction: 'x' }] });
   const scan = t.find((e) => e.kind === 'scan')!;
-  expect(t.filter((e) => e.kind === 'dissolve').length).toBe(1);
+  expect(t.filter((e) => e.kind === 'dissolve').length).toBe(2);
   expect(t.filter((e) => e.kind === 'draft').every((e) => e.at <= scan.at)).toBe(true);
+});
+test('every pass after a mismatch starts only once the correction has appeared', () => {
+  Object.values(SCRIPTS).forEach((s) => {
+    const t = buildTimeline(s);
+    s.passes.forEach((p, i) => {
+      if (i === 0) return;
+      const prev = s.passes[i - 1];
+      if (prev.accept >= prev.drafts.length) return;
+      const rej = t.find((e) => e.kind === 'reject' && e.pass === i - 1)!;
+      const appears = rej.at + (prev.story ? TL.storyHoldMs : 0) + TL.replaceDelayMs;
+      const first = t.find((e) => e.kind === 'draft' && e.pass === i)!;
+      expect(first.at).toBeGreaterThanOrEqual(appears);
+    });
+  });
+});
+test('HUD honesty floor: some acceptance, at least half overall', () => {
+  Object.values(SCRIPTS).forEach((s) => {
+    const acc = s.passes.reduce((n, p) => n + p.accept, 0);
+    const prop = s.passes.reduce((n, p) => n + p.drafts.length, 0);
+    expect(acc).toBeGreaterThanOrEqual(1);
+    expect(acc / prop).toBeGreaterThanOrEqual(0.5);
+  });
 });
 test('HUD format', () => {
   expect(formatSpecHud(3, 4, SCRIPTS['hero-1'])).toMatch(/^draft 125M · target 7B · k=4 · accepted 3\/4 · \d\.\d× speedup$/);

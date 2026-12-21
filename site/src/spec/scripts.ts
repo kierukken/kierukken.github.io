@@ -29,7 +29,7 @@ export const SCRIPTS: Record<string, SpecScript> = {
   about: {
     id: 'about',
     final: 'About',
-    passes: [{ drafts: ['Hello', ' world'], accept: 0, correction: 'About' }],
+    passes: [{ drafts: ['About'], accept: 1 }],
     hud: { draft: '125M', target: '7B', k: 4, speedup: 2.6 },
   },
   projects: {
