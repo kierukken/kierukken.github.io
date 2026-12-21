@@ -29,6 +29,10 @@ test('deep link renders content above the anchor', async ({ page }) => {
   await page.goto('/#next');
   for (const p of await page.locator('#about p[data-decode]').all())
     await expect(p.locator('.decode-layer')).toHaveText((await p.locator('.sr-text').textContent())!);
+  // Final review #3: headings above the anchor are rendered too (complete, not playing).
+  await expect(page.locator('[data-spec="about"]')).toHaveClass(/is-complete/);
+  await expect(page.locator('[data-spec="about"] .spec-layer')).toHaveText('About');
+  await expect(page.locator('[data-spec="hero-1"]')).toHaveClass(/is-complete/);
 });
 test('a fast flick past About leaves it fully written', async ({ page }) => {
   await page.goto('/');
@@ -100,4 +104,27 @@ test('hero text is final within 4000 ms of navigation even when webfonts are slo
     await route.continue();
   });
   await heroBudget(page, `${info.project.name} fonts +600 ms`);
+});
+
+// Final review #3: a section's heading starts no later than its paragraphs (same start line).
+test('the About heading has text whenever its first paragraph has tokens (no scrolling)', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __headingLate: number; __paraSeen: boolean };
+    w.__headingLate = 0;
+    w.__paraSeen = false;
+    const tick = () => {
+      const para = document.querySelector('#about p[data-decode] .decode-layer');
+      const head = document.querySelector('#about h2 .spec-layer');
+      if (para && para.querySelector('.tok')) {
+        w.__paraSeen = true;
+        if (!head || !(head.textContent ?? '').trim()) w.__headingLate++;
+      }
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await page.goto('/');
+  await page.waitForFunction(() => (window as unknown as { __paraSeen: boolean }).__paraSeen, null, { timeout: 8000 });
+  await page.waitForTimeout(1500);
+  expect(await page.evaluate(() => (window as unknown as { __headingLate: number }).__headingLate)).toBe(0);
 });

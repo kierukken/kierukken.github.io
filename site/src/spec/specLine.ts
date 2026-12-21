@@ -16,7 +16,7 @@ function tokSpan(cls: string, text: string): HTMLElement {
 }
 
 export class SpecLine {
-  private el: HTMLElement;
+  readonly el: HTMLElement;
   private script: SpecScript;
   private layer: HTMLElement;
   private hud: SpecHud;
@@ -55,6 +55,10 @@ export class SpecLine {
     this.hud = new SpecHud(el);
     this.hud.reserve(script);
     this.unsub = onSkip(() => this.complete());
+  }
+
+  get state(): 'idle' | 'generating' | 'done' {
+    return this.finished ? 'done' : this.running ? 'generating' : 'idle';
   }
 
   play(): Promise<void> {

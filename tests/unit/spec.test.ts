@@ -176,3 +176,12 @@ test('hero lines keep the corrected token marked, headings do not need it', () =
   l.complete();
   expect(el.querySelector('.is-corrected')!.textContent).toBe(' ML');
 });
+test('SpecLine.state: idle → generating → done', () => {
+  const el = mk('<h2>About</h2>');
+  const l = new SpecLine(el, SCRIPTS['about']);
+  expect(l.state).toBe('idle');
+  void l.play();
+  expect(l.state).toBe('generating');
+  l.complete();
+  expect(l.state).toBe('done');
+});

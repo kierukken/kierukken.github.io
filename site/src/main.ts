@@ -36,27 +36,16 @@ function buildSpecLines(): Spec[] {
   return lines;
 }
 
-function startSpec(lines: Spec[]): void {
-  const instant = isSkipped() || prefersReducedMotion() || typeof IntersectionObserver !== 'function';
+const isHero = (l: Spec) => l.el.classList.contains('hero-line');
+
+/** Hero lines play in sequence on load; headings are started by the director (same start line as paragraphs). */
+function startHero(lines: Spec[]): void {
   onSkip(() => lines.forEach((l) => l.line.complete()));
-  if (instant) {
+  if (isSkipped() || prefersReducedMotion()) {
     lines.forEach((l) => l.line.complete());
     return;
   }
-  const isHero = (l: Spec) => l.el.classList.contains('hero-line');
   void lines.filter(isHero).reduce((p, l) => p.then(() => l.line.play()), Promise.resolve());
-
-  const io = new IntersectionObserver(
-    (entries) => {
-      for (const e of entries) {
-        if (!e.isIntersecting) continue;
-        io.unobserve(e.target);
-        lines.find((l) => l.el === e.target)?.line.play();
-      }
-    },
-    { rootMargin: '0px 0px -33% 0px' },
-  );
-  lines.filter((l) => !isHero(l)).forEach((l) => io.observe(l.el));
 }
 
 function fontsReady(): Promise<unknown> {
@@ -86,8 +75,11 @@ async function init(): Promise<void> {
   // (data-text-final) within 4 s of navigation even with slow fonts.
   if (!prefersReducedMotion() && !isSkipped()) await fontsReady();
   initScroll();
-  startSpec(specLines);
-  const director = createDirector(paras);
+  startHero(specLines);
+  const director = createDirector(paras, {
+    headings: specLines.filter((l) => !isHero(l)).map((l) => l.line),
+    hero: specLines.filter(isHero).map((l) => l.line),
+  });
 
   let generating = false;
   gsap.ticker.add(() => {

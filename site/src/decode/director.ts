@@ -29,27 +29,58 @@ export function decideAction(state: ParaState, g: Geo): Action {
   return 'none';
 }
 
-export function createDirector(paras: DecodeParagraph[]): {
+/** A speculative line (hero tagline or section heading) as the director sees it. */
+export type SpecLike = {
+  readonly el: Element;
+  readonly state: 'idle' | 'generating' | 'done';
+  play(): unknown;
+  complete(): void;
+};
+
+export function createDirector(
+  paras: DecodeParagraph[],
+  /** headings: started by the paragraphs' start rule, completed when flicked past.
+   *  hero: played by main.ts in sequence; the director only completes them (deep link, skip). */
+  specs: { headings?: SpecLike[]; hero?: SpecLike[] } = {},
+): {
   update(): void;
   completeAll(): void;
   completeAbove(el: Element): void;
   destroy(): void;
 } {
   let finished = false; // skip / reduced motion: everything is final, nothing more to decide
+  const headings = specs.headings ?? [];
+  const hero = specs.hero ?? [];
+  // A paragraph waits for the heading of its own section to start first.
+  const gateOf = new Map<DecodeParagraph, SpecLike>();
+  for (const p of paras) {
+    const sec = p.el.closest('section');
+    const h = sec && headings.find((l) => l.el.closest('section') === sec);
+    if (h) gateOf.set(p, h);
+  }
 
   function update(): void {
     if (finished) return;
     const vh = window.innerHeight;
     const velocity = getVelocity();
+    // Headings first, so a heading and its paragraph crossing the start line together start together.
+    for (const h of headings) {
+      if (h.state === 'done') continue;
+      const r = h.el.getBoundingClientRect();
+      const action = decideAction(h.state, { top: r.top, bottom: r.bottom, vh, velocity });
+      if (action === 'start-full') void h.play();
+      else if (action === 'complete') h.complete();
+    }
     for (const p of paras) {
       const r = p.el.getBoundingClientRect();
       const action = decideAction(p.state, { top: r.top, bottom: r.bottom, vh, velocity });
+      const gated = gateOf.get(p)?.state === 'idle';
       switch (action) {
         case 'start-full':
-          void p.generate('full');
+          if (!gated) void p.generate('full');
           break;
         case 'start-fast':
-          void p.generate('fast');
+          if (!gated) void p.generate('fast');
           break;
         case 'hurry':
           p.hurry();
@@ -67,12 +98,16 @@ export function createDirector(paras: DecodeParagraph[]): {
   function completeAll(): void {
     finished = true;
     for (const p of paras) if (p.state !== 'done') p.complete();
+    for (const l of [...hero, ...headings]) l.complete();
   }
 
   function completeAbove(el: Element): void {
     const limit = el.getBoundingClientRect().top;
     for (const p of paras) {
       if (p.state !== 'done' && p.el.getBoundingClientRect().top < limit) p.complete();
+    }
+    for (const l of [...hero, ...headings]) {
+      if (l.state !== 'done' && l.el.getBoundingClientRect().top < limit) l.complete();
     }
   }
 
