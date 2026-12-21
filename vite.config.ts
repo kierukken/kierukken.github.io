@@ -1,8 +1,9 @@
 import { defineConfig } from 'vitest/config';
+import { tokenizePlugin } from './build/tokenizePlugin.ts';
 
 export default defineConfig({
   root: 'site',
-  plugins: [],
+  plugins: [tokenizePlugin()],
   build: { outDir: '../dist', emptyOutDir: true },
   test: {
     root: '.',
