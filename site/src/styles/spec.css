@@ -1,0 +1,165 @@
+/* Speculative decoding: drafts run ahead in pencil, the verifier sweeps, accepted tokens turn to ink. */
+.spec-line {
+  position: relative;
+}
+.spec-line .sr-text {
+  -webkit-user-select: text;
+  user-select: text;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+.spec-sizer {
+  visibility: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  pointer-events: none;
+}
+.spec-layer {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: 100%;
+  white-space: pre-wrap;
+  -webkit-user-select: none;
+  user-select: none;
+  pointer-events: none;
+}
+
+.spec-tok {
+  position: relative;
+  white-space: pre-wrap;
+}
+.spec-tok.is-draft {
+  color: var(--pencil, #6c6c69);
+  font-weight: 300;
+  text-decoration: underline dashed var(--pencil-dash, #4a4a47) 1px;
+  text-underline-offset: 0.18em;
+  animation: spec-in 160ms ease-out both;
+}
+.spec-heading .spec-tok.is-draft {
+  font-weight: 900; /* Playfair width changes with weight; keep the heading from reflowing */
+}
+.spec-tok.is-accepted {
+  color: var(--acc, #ffb000);
+  transition: color 600ms ease-out;
+}
+.spec-tok.is-accepted.is-settled {
+  color: inherit;
+}
+.spec-heading .spec-tok.is-accepted.is-settled {
+  color: var(--ink, #e9e7e2);
+}
+.spec-line:not(.spec-heading) .spec-tok.is-corrected {
+  color: var(--acc, #ffb000);
+}
+
+.spec-tok.is-struck {
+  display: inline-block;
+  vertical-align: bottom;
+  max-width: 20em;
+  overflow: hidden;
+  white-space: pre;
+  color: var(--pencil, #6c6c69);
+  text-decoration: line-through var(--pencil, #6c6c69) 1px;
+  transition: opacity 150ms ease-out, max-width 150ms ease-in;
+}
+.spec-tok.is-struck.is-shut {
+  opacity: 0;
+  max-width: 0;
+}
+
+.spec-tok.is-dissolving {
+  position: absolute;
+  animation: spec-scatter 180ms ease-in forwards;
+}
+.spec-tok.is-dissolving::after {
+  content: '· · ·';
+  position: absolute;
+  left: 0;
+  top: 0;
+  color: var(--pencil, #6c6c69);
+  letter-spacing: 0.6em;
+  animation: spec-dots 180ms ease-out forwards;
+}
+
+.spec-ghosts {
+  position: absolute;
+  left: 0;
+  bottom: 100%;
+  pointer-events: none;
+  font-weight: 300;
+  color: var(--pencil, #6c6c69);
+}
+.spec-ghost {
+  position: absolute;
+  left: 0;
+  white-space: pre;
+  text-decoration: none;
+}
+
+.spec-scan {
+  position: absolute;
+  width: 1px;
+  background: var(--acc, #ffb000);
+  box-shadow: 0 0 6px 1px rgb(255 176 0 / 0.55);
+  transform: translateX(0);
+  transition: transform var(--scan-ms, 220ms) linear, opacity 160ms ease-out;
+}
+.spec-scan.is-sweeping {
+  transform: translateX(var(--scan-w, 0px));
+}
+.spec-scan.is-done {
+  opacity: 0;
+}
+
+.spec-hud {
+  display: block;
+  margin-top: 6px;
+  font-family: var(--mono);
+  font-size: 11px;
+  font-weight: 400;
+  font-stretch: 100%;
+  line-height: 1.4;
+  letter-spacing: 0.04em;
+  text-transform: none;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.spec-hud.is-on {
+  opacity: 1;
+}
+.spec-hud .hud-k {
+  color: var(--dim, #8a8a86);
+}
+.spec-hud .hud-v {
+  color: var(--acc, #ffb000);
+}
+.spec-heading .spec-hud {
+  margin-top: 10px;
+}
+
+@keyframes spec-in {
+  from { opacity: 0; transform: translateY(2px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes spec-scatter {
+  to { opacity: 0; transform: translate(6px, -4px) scale(0.9); filter: blur(2px); }
+}
+@keyframes spec-dots {
+  from { opacity: 0.8; }
+  to { opacity: 0; transform: translateY(-6px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spec-tok.is-draft, .spec-tok.is-dissolving, .spec-tok.is-dissolving::after { animation: none; }
+  .spec-tok.is-accepted, .spec-scan { transition: none; }
+}
