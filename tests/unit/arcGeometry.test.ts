@@ -68,3 +68,19 @@ test('canvas CSS size and pixel buffer both derive from innerWidth/innerHeight',
   o.destroy();
   Object.assign(window, { innerWidth: w, innerHeight: h, devicePixelRatio: d });
 });
+test('endpoints measure the word (.tok-w), not the token span whose leading space may sit on the previous line', () => {
+  const [a, b] = mkTokenEls();
+  const aw = document.createElement('span');
+  aw.className = 'tok-w';
+  a.append(aw);
+  // a starts a line: its .tok spans two line fragments (space at the end of line 1, word on line 2)
+  setRect(a, { x: 0, y: 0, w: 300, h: 50 });
+  setRect(aw, { x: 0, y: 29, w: 40, h: 21 });
+  setRect(b, { x: 100, y: 29, w: 30, h: 21 });
+  const o = new ArcsOverlay();
+  const p = fakePara([a, b]);
+  const c = o.endpoints(p, 1, 0)!;
+  expect(c[6]).toBe(20); // centre of the word, not of the two-line union (150)
+  expect(c[7]).toBe(26); // just above the word's top
+  o.destroy();
+});

@@ -10,8 +10,10 @@ const ACCENT = '#FFB000';
 
 type Live = { para: DecodeParagraph; from: number; to: number; w: number; above: boolean; born: number };
 
+/** The word's box. A token that starts a line keeps its leading space on the previous line, so
+ *  the .tok span's rect is a two-line union; the .tok-w child is the word alone. */
 function boxOf(el: HTMLElement): Box {
-  const r = el.getBoundingClientRect();
+  const r = (el.querySelector<HTMLElement>('.tok-w') ?? el).getBoundingClientRect();
   return { x: r.left, y: r.top, w: r.width, h: r.height };
 }
 

@@ -65,16 +65,12 @@ function fontsReady(): Promise<unknown> {
 }
 
 async function init(): Promise<void> {
-  await fontsReady();
-  initScroll();
-
+  // Build everything now (sizers reserve the final layout), so the text is never shown, hidden
+  // and decoded again; only the animation waits for the webfonts.
   const specLines = buildSpecLines();
-  startSpec(specLines);
-
   const paras = [...document.querySelectorAll<HTMLElement>('[data-decode]')].map(
     (el, i) => new DecodeParagraph(el, { seed: i + 1 }),
   );
-
   const panelRoot = document.querySelector<HTMLElement>('.net-panel');
   const panel = panelRoot ? new NetPanel(panelRoot, { seed: 7 }) : null;
   const arcs = new ArcsOverlay();
@@ -82,7 +78,13 @@ async function init(): Promise<void> {
     if (panel) p.onPass((e) => panel.pulse(e));
     arcs.attach(p);
   }
+  // Skip pressed before the director exists (fonts still loading) still renders every paragraph.
+  onSkip(() => paras.forEach((p) => p.state !== 'done' && p.complete()));
+  mountSkipButton(document.body);
 
+  if (!prefersReducedMotion() && !isSkipped()) await fontsReady();
+  initScroll();
+  startSpec(specLines);
   const director = createDirector(paras);
 
   let generating = false;
@@ -95,8 +97,6 @@ async function init(): Promise<void> {
       if (!now) panel?.setIdle(true);
     }
   });
-
-  mountSkipButton(document.body);
 }
 
 void init();

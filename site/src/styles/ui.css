@@ -29,13 +29,14 @@
   color: var(--pencil);
 }
 
+/* Top-right, over the rail column above the sticky net panel (top: 12vh): the main column never
+   reaches there, at any width >= 820 px (a left gutter only exists above ~1340 px). */
 .section-index {
   position: fixed;
-  left: 24px;
+  right: 24px;
   top: 24px;
   z-index: 20;
   display: flex;
-  flex-direction: column;
   gap: 6px;
 }
 
@@ -55,9 +56,9 @@
   .skip-btn { right: 12px; bottom: 32px; }
   .section-index {
     left: 12px;
+    right: auto;
     top: auto;
     bottom: 32px;
-    flex-direction: row;
   }
   /* One solid bar behind the index and the skip button, so text never peeks between them. */
   body::after {
