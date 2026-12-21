@@ -4,7 +4,7 @@ Date: 2026-12-21
 Owner: Charlie Qiu (GitHub: kierukken)
 Repo: kierukken/kierukken.github.io (served by GitHub Pages at https://kierukken.github.io)
 
-Interactive mockups from the design conversation live in `.superpowers/brainstorm/*/content/` (git-ignored). The ones that match decisions below are `accent-v2.html`, `type-v2.html`, `tokens-net-v5.html`, `swarm-v2.html`, `attention.html` (variant A) and `dive-2d-vs-3d.html` (2.5D half). Treat them as reference for look and timing, not as code to keep.
+Interactive mockups from the design conversation live in `.superpowers/brainstorm/*/content/` (git-ignored). The ones that match decisions below are `accent-v2.html`, `type-v2.html`, `tokens-net-v5.html`, `swarm-v2.html`, `attention.html` (variant A) and `dive-2d-vs-3d-v2.html` (2.5D half). Treat them as reference for look and timing, not as code to keep.
 
 ## 1. Intent
 
@@ -54,8 +54,8 @@ Charlie picked 1.
 ## 5. Page flow
 
 ```
-[intro]   diffusion denoise (dot matrix) → halftone of name/portrait
-[name]    "CHARLIE QIU" sampled letter by letter
+[intro]   diffusion denoise (dot matrix) → dots form "CHARLIE QIU"
+[name]    the dot-name becomes real letters, sampled letter by letter
 [hero]    speculative-decoding tagline with story corrections
 [about]   short body text (scroll-decoded)
   ↓ heads sketch →  [projects]     embedding-space map
@@ -95,7 +95,9 @@ Amber was chosen over signal red because red reads as "error" on a page full of 
 ## 7. Section behaviour
 
 ### 7.1 Intro: diffusion denoise
-Full-screen dot grid starts as noise and denoises over ~50 visible steps (`step 12/50` label) into a halftone of Charlie's name/portrait. Total ≤ ~2.5 s. Any scroll, key press or tap completes it instantly. Rendered with a lightweight WebGL points layer so thousands of dots stay smooth (canvas 2D is fine elsewhere).
+Full-screen dot grid starts as noise and denoises over ~50 visible steps (`step 12/50` label) into a halftone of **Charlie's name** (decided for now). Total ≤ ~2.5 s. Any scroll, key press or tap completes it instantly. Rendered with a lightweight WebGL points layer so thousands of dots stay smooth (canvas 2D is fine elsewhere).
+- **Handoff into 7.2, so the name isn't shown twice:** the dots settle into the letter shapes, then each letter's dots resolve into the real Playfair glyph as that letter is sampled. The dot-name and the sampled name are one continuous moment, not two.
+- **Photo later (decided):** Charlie wants to switch the halftone to a portrait photo down the line. Build the intro so its dot targets come from a single source image (the name rendered to an offscreen canvas now, a photo later), so the switch is swapping the source plus giving the photo a home near About, not a rewrite.
 
 ### 7.2 Name: sampling from logits
 Each letter of "CHARLIE QIU" (Playfair) flickers through candidate characters with tiny probability bars above, then locks on the argmax. `temperature 0.7` label in a corner.
@@ -117,13 +119,18 @@ Used ONLY on the hero tagline and section headings.
 - **Real BPE splits**, computed at build time with js-tiktoken (no tokenizer shipped to the browser).
 - **Token boxes draw themselves:** as each token appears, a 1 px outline traces around it (~260 ms), amber while it's the current token, grey just after, then fades out (~0.75 s after appearing). The word itself fades in from a slight blur. Finished text reads as plain prose, no boxes.
 - **Random rejections:** when a pass accepts fewer than 4, the wrong draft token appears struck through in grey next to the replacement and stays visible ~1.2 s, then fades and its width collapses smoothly so the line doesn't jump. Generation does not pause for it.
-- **Forward-pass net panel** beside the body text (stacks below on narrow screens): embedding → 3 hidden layers → 5 output candidates labelled with token and probability. One pulse runs through the layers per pass; edges light by activation × weight; edge thickness = |weight|, amber = positive, grey = negative; a dot rides the strongest edges; the winning output turns amber. HUD: `pass 7 · tokens 20 · accepted 4/4 · layer 2`. This panel also serves as the "top-5 next-token candidates" display from the brief.
+- **Which text decodes (Claude's call):** every prose paragraph on the page, including About, the project write-ups and experience entries. Hero and headings use speculative decoding (7.3) instead. Short labels, HUDs, map cards and buttons do not decode.
+- **Forward-pass net panel (Claude's call on placement):** ONE shared panel in a sticky right-hand rail, visible while any paragraph is generating and dimmed/idle otherwise. Section visuals (distillation network, USRI scatter, loss curve, etc.) sit in the main column above or below their text, never in that rail, so the two never compete. Below ~820 px wide the rail is dropped and the panel becomes a thin strip pinned to the bottom edge showing only the layer pulse and the winning token. One decode engine drives all paragraphs.
+- The panel's contents: embedding → 3 hidden layers → 5 output candidates labelled with token and probability. One pulse runs through the layers per pass; edges light by activation × weight; edge thickness = |weight|, amber = positive, grey = negative; a dot rides the strongest edges; the winning output turns amber. HUD: `pass 7 · tokens 20 · accepted 4/4 · layer 2`. This panel also serves as the "top-5 next-token candidates" display from the brief.
 
 **Scroll rules (decided)**
 1. Generate ahead of the reader: a paragraph starts when it's about a third of a screen below the viewport and is done by the time it reaches mid-screen.
 2. Never block scrolling: if the reader scrolls faster than generation, passes speed up / accept bigger chunks; a flick past snaps paragraphs to fully written.
 3. Scrolling back up un-generates (KV-cache rewind): tokens dissolve in reverse, but only for content below the reader's position; text being read never disappears.
 4. "Skip to output" and `prefers-reduced-motion` render everything instantly.
+5. **Re-generation after a rewind (Claude's call):** when the reader scrolls back down over text that was un-generated, it re-generates in fast mode (bigger chunks, no struck-through rejections, no arcs), finishing in well under a second. Only the first generation of a paragraph gets the full show. This means the engine needs two states per paragraph plus a fast replay, not a full reversible timeline.
+6. **Return visits and deep links (Claude's call):** the intro plays once per browser session (remembered in sessionStorage); later loads in the same session start at the name. Loading with an anchor in the URL renders everything above that anchor instantly and starts generating from the anchor's section.
+7. **First readable screen budget (confirmed by Charlie):** name and hero tagline readable within ~6 s of first load, intro included. That allows one or two hero story corrections before the tagline settles; the others go on section headings.
 
 ### 7.5 Attention: arcs above and below
 - While body text generates, attention is shown as **token-to-token arcs**: from the newest token to the earlier token(s) each head attends to. Heads 0–3 arc over the line, heads 4–7 under it. Arcs are low, thin amber, weighted by attention, fade in ~0.6 s, with a small dot on the attended token.
@@ -137,6 +144,7 @@ Used ONLY on the hero tagline and section headings.
 - Then the real section renders over the sketch; sketch lines remain faintly underneath.
 - After rendering, the heads park dimmed at the side, out of the reading area.
 - Sketch duration ~3 s; must respect the scroll rules (if the reader arrives fast, skip straight to the rendered section).
+- **Pinned scroll scenes (Claude's call):** only Experience (loss curve) and the Dive pin. Each pins for at most ~1.5 screen-heights on desktop and ~1 on mobile. A fast flick, an anchor link or "Skip to output" lands them in their end state. Everything else plays over normal scrolling without pinning.
 
 ### 7.7 Projects: embedding-space map
 Projects are points clustered by similarity; faint cluster labels; hover (desktop) or tap (mobile) expands a card.
@@ -161,7 +169,10 @@ A scroll-scrubbed fly-through of one forward pass, drawn in 2D canvas with plane
 HUD: `forward pass · layer 0 of 32 · stage: attention`. The GPU die / tiled-matmul view was considered and not chosen.
 
 ### 7.12 Contact
-The page ends on a generated `<|endoftext|>` token, then a prompt box: "ask the model about Charlie". Answers are scripted for now; the box may later call a real model.
+The page ends on a generated `<|endoftext|>` token, then a prompt box: "ask the model about Charlie".
+- **How it works for now (Claude's call):** 4–6 suggested prompts shown as chips, plus free typing. Typed questions are matched by keywords against the same small set of scripted answers; anything unmatched gets an honest fallback ("I only know a few things about Charlie so far. Try one of these.") with the chips. Answers stream in using the body decode effect.
+- Answer text is drafted by the builder from the spec and Charlie's write-ups, then approved by Charlie.
+- A real model later: keep the answer lookup behind one function so a proxy can replace it. No proxy, API key or backend is built now (GitHub Pages can't hold a key).
 
 ### 7.13 Easter egg
 A temperature slider in the footer. Cranking it makes page text resample chaotically/garble; returning it restores the text.
@@ -177,7 +188,7 @@ A temperature slider in the footer. Cranking it makes page text resample chaotic
 
 ## 9. How it gets made (Claude's calls, Charlie can override)
 
-- **Build:** Vite, plain TypeScript modules (no UI framework needed). GitHub Actions builds and deploys to Pages. Note: Pages currently serves `main` directly ("legacy" source); switching to Actions deploy means changing the repo's Pages source setting, which needs Charlie's OK when the time comes.
+- **Build:** Vite, plain TypeScript modules (no UI framework needed). GitHub Actions builds and deploys to Pages. Pages currently serves `main` directly ("legacy" source). Charlie approved switching the Pages source to GitHub Actions; make the switch when the first real build is ready to deploy, not before, so the test page stays live until then.
 - **Content is real HTML text in the DOM.** Animations reveal and decorate it, but the full text exists for skip-to-output, reduced motion, screen readers and search engines.
 - **Scroll:** GSAP ScrollTrigger + Lenis smooth scroll.
 - **Rendering:** canvas 2D for nets, arcs, sketches, dive; a small WebGL points layer (regl or raw WebGL) for the dot-matrix intro.
@@ -194,4 +205,4 @@ A temperature slider in the footer. Cranking it makes page text resample chaotic
 
 ## 11. Content still needed from Charlie
 
-Project write-ups (what, role, stack, results, links), experience timeline entries and dates, skills list, contact links/email, résumé link if any, and the portrait image if the intro halftone uses a photo.
+Project write-ups (what, role, stack, results, links), experience timeline entries and dates, skills list, contact links/email, résumé link if any, a portrait photo when Charlie switches the intro to it (later), and approval of the drafted "ask the model" answers.
