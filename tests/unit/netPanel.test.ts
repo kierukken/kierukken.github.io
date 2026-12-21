@@ -87,3 +87,43 @@ test('before the first pulse the HUD shows a neutral idle label, also after skip
   expect(hud()).toBe('forward pass · idle');
   panel.destroy();
 });
+
+/** Canvas stub that records which columns of weights are drawn brighter than the resting net. */
+function recorder() {
+  const lines: { x: number; alpha: number }[] = [];
+  let x = 0;
+  const ctx = {
+    strokeStyle: '', fillStyle: '', lineWidth: 0, font: '', textBaseline: '', textAlign: '',
+    scale() {}, clearRect() { lines.length = 0; }, beginPath() {}, lineTo() {}, arc() {}, fill() {}, fillText() {}, fillRect() {},
+    moveTo(mx: number) { x = mx; },
+    stroke() { lines.push({ x, alpha: Number(/,([\d.e-]+)\)$/.exec(this.strokeStyle)![1]) }); },
+  };
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as unknown as CanvasRenderingContext2D);
+  return () => {
+    const cols = [...new Set(lines.map((l) => l.x))].sort((a, b) => a - b);
+    return cols.map((c) => lines.filter((l) => l.x === c).reduce((s, l) => s + l.alpha, 0));
+  };
+}
+
+test('every set of weights lights up before the next pass, and all stay evenly lit at the end', () => {
+  let tick: (t: number) => void = () => {};
+  vi.stubGlobal('requestAnimationFrame', (cb: (t: number) => void) => { tick = cb; return 1; });
+  const now = vi.spyOn(performance, 'now').mockReturnValue(1000);
+  const sums = recorder();
+  const panel = new NetPanel(document.querySelector('.net-panel')!, { seed: 7 });
+  const dark = sums();
+  expect(dark).toHaveLength(4);
+  const p = para('generating');
+  // Passes arrive every ~180 ms, as in real decoding: the sweep must finish inside each one.
+  for (let i = 0; i < 3; i++) {
+    now.mockReturnValue(1000 + i * 180);
+    panel.pulse(ev(p, i * 4 + 3));
+    tick(1000 + i * 180 + 170);
+    sums().forEach((s, l) => expect(s).toBeGreaterThan(dark[l] * 2));
+  }
+  panel.setIdle(true); // paragraph finished: the last flash fades out instead of being cut off
+  tick(5000);
+  const ratio = sums().map((s, l) => s / dark[l]);
+  ratio.forEach((r) => expect(r).toBeGreaterThan(1.1));
+  expect(Math.max(...ratio) / Math.min(...ratio)).toBeLessThan(1.6);
+});
