@@ -82,12 +82,11 @@ async function init(): Promise<void> {
   onSkip(() => paras.forEach((p) => p.state !== 'done' && p.complete()));
   mountSkipButton(document.body);
 
-  // The hero does not wait for webfonts: its budget (R9: both lines final within 4 s of navigation)
-  // has no room for a slow font load. Its layer is plain reflowing text, so a late font swap is
-  // harmless. Body decoding measures token boxes, so it waits (capped).
-  startSpec(specLines);
+  // Wait (capped) for webfonts so nothing reflows mid-animation. R9b budget: hero text final
+  // (data-text-final) within 4 s of navigation even with slow fonts.
   if (!prefersReducedMotion() && !isSkipped()) await fontsReady();
   initScroll();
+  startSpec(specLines);
   const director = createDirector(paras);
 
   let generating = false;

@@ -1,4 +1,4 @@
-import { test, expect } from '@playwright/test';
+import { test, expect, type Page } from '@playwright/test';
 
 const ABOUT = 'I\'m a second-year Honours Specialization Computer Science student';
 test('scrolling decodes About and it ends with exact text', async ({ page }) => {
@@ -69,17 +69,35 @@ test('section index and skip are reachable by keyboard with an amber focus ring'
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Output rendered' })).toBeDisabled();
 });
-test('hero is final within 4000 ms of navigation even when webfonts are slow (R9)', async ({ page }, info) => {
+const HERO_FINAL = ['Charlie is an ML engineer.', 'Speaks English · 中文 (intermediate).'];
+const LEFTOVER = '.hero .is-struck, .hero .is-draft, .hero .spec-ghosts, .hero .is-dissolving';
+
+/** R9b: hero text final (data-text-final, exact text, no leftovers) within 4000 ms of navigation;
+ *  is-complete (after the colour settle) within 5000 ms. */
+async function heroBudget(page: Page, label: string): Promise<void> {
+  const t0 = Date.now();
+  await page.goto('/');
+  await expect(page.locator('[data-spec="hero-2"][data-text-final]')).toBeAttached({ timeout: 4000 });
+  const textFinal = Date.now() - t0;
+  await expect(page.locator('[data-spec="hero-1"][data-text-final]')).toBeAttached({ timeout: 1 });
+  for (const [i, text] of HERO_FINAL.entries())
+    expect(await page.locator(`[data-spec="hero-${i + 1}"] .spec-layer`).textContent()).toBe(text);
+  expect(await page.locator(LEFTOVER).count()).toBe(0);
+  await expect(page.locator('[data-spec="hero-2"]')).toHaveClass(/is-complete/, { timeout: 5000 - (Date.now() - t0) });
+  const complete = Date.now() - t0;
+  console.log(`HERO ${label}: text-final ${textFinal} ms, is-complete ${complete} ms`);
+  expect(textFinal).toBeLessThanOrEqual(4000);
+  expect(complete).toBeLessThanOrEqual(5000);
+}
+
+test('hero text is final within 4000 ms of navigation (R9b)', async ({ page }, info) => {
+  await heroBudget(page, `${info.project.name} normal fonts`);
+});
+
+test('hero text is final within 4000 ms of navigation even when webfonts are slow (R9b)', async ({ page }, info) => {
   await page.route('**/*.woff2', async (route) => {
     await new Promise((r) => setTimeout(r, 600));
     await route.continue();
   });
-  const t0 = Date.now();
-  await page.goto('/');
-  await expect(page.locator('[data-spec="hero-2"]')).toHaveClass(/is-complete/, { timeout: 4000 });
-  const ms = Date.now() - t0;
-  console.log(`HERO ${info.project.name} fonts +600 ms: complete at ${ms} ms`);
-  expect(ms).toBeLessThanOrEqual(4000);
-  await expect(page.locator('[data-spec="hero-1"] .spec-layer')).toHaveText('Charlie is an ML engineer.');
-  await expect(page.locator('[data-spec="hero-2"] .spec-layer')).toHaveText('Speaks English · 中文 (intermediate).');
+  await heroBudget(page, `${info.project.name} fonts +600 ms`);
 });

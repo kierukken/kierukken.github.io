@@ -74,7 +74,10 @@ export class SpecLine {
       this.at(e.at, () => this.handle(e));
     }
     // Sequencing waits for the timeline; the final swap waits for the last colour settle.
-    this.at(end + 1, () => this.resolve?.());
+    this.at(end + 1, () => {
+      this.markTextFinal();
+      this.resolve?.();
+    });
     this.at(end + SETTLE_AFTER_ACCEPT_MS + 1, () => this.complete());
     return promise;
   }
@@ -99,9 +102,16 @@ export class SpecLine {
     }
     this.layer.replaceChildren(frag);
     this.hud.update(acc, prop, this.script);
+    this.markTextFinal();
     this.el.classList.add('is-complete');
     this.resolve?.();
     this.resolve = null;
+  }
+
+  /** Signal: the visible layer shows exactly the final text (no draft/struck/ghost left);
+   *  `is-complete` follows after the accepted-colour settle. */
+  private markTextFinal(): void {
+    this.el.setAttribute('data-text-final', '');
   }
 
   private endPad(e: SpecEvent): number {

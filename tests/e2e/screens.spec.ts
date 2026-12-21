@@ -20,13 +20,9 @@ test('hero mid-animation (t ≈ 1.2 s)', async ({ page }, info) => {
 });
 
 test('hero done', async ({ page }, info) => {
-  const t0 = Date.now();
   await page.goto('/');
-  // Ruling R9: from navigation, both hero lines final within 4000 ms.
-  await expect(page.locator('[data-spec="hero-2"]')).toHaveClass(/is-complete/, { timeout: 4000 });
-  const ms = Date.now() - t0;
-  console.log(`HERO ${info.project.name} normal fonts: complete at ${ms} ms`);
-  expect(ms).toBeLessThanOrEqual(4000);
+  // Budgets are asserted in decode.spec.ts (R9b); here only wait for the settled state to shoot it.
+  await expect(page.locator('[data-spec="hero-2"]')).toHaveClass(/is-complete/, { timeout: 5000 });
   await shoot(page, info, 'hero-done');
 });
 

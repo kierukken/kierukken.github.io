@@ -127,6 +127,23 @@ test('the HUD reserves its final text (hidden) before playing so it never shifts
   expect(hud.textContent).toBe(formatSpecHud(acc, prop, s));
   expect(hud.classList.contains('is-on')).toBe(false);
 });
+test.each(Object.values(SCRIPTS))('$id marks text-final once the layer shows exactly the final text (before the colour settle)', async (s) => {
+  const el = mk(`<p>${s.final}</p>`);
+  const l = new SpecLine(el, s);
+  void l.play();
+  await vi.advanceTimersByTimeAsync(50);
+  expect(el.hasAttribute('data-text-final')).toBe(false);
+  await vi.advanceTimersByTimeAsync(timelineDuration(s) + 10);
+  expect(el.hasAttribute('data-text-final')).toBe(true);
+  expect(el.classList.contains('is-complete')).toBe(false); // colour settle still running
+  expect(el.querySelector('.spec-layer')!.textContent).toBe(s.final);
+  expect(el.querySelector('.is-struck, .is-draft, .spec-ghosts, .is-dissolving')).toBeNull();
+});
+test('complete() also marks text-final', () => {
+  const el = mk('<h2>About</h2>');
+  new SpecLine(el, SCRIPTS['about']).complete();
+  expect(el.hasAttribute('data-text-final')).toBe(true);
+});
 test('skip renders the final text instantly', () => {
   const el = mk('<h2>Selected projects</h2>');
   const l = new SpecLine(el, SCRIPTS['projects']);
