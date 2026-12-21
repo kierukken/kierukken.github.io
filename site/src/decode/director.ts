@@ -1,0 +1,105 @@
+import { isSkipped, onSkip } from '../core/skip.ts';
+import { prefersReducedMotion } from '../core/motion.ts';
+import { getVelocity } from '../core/scroll.ts';
+import type { DecodeParagraph, ParaState } from './paragraph.ts';
+
+export type Geo = { top: number; bottom: number; vh: number; velocity: number };
+export type Action = 'start-full' | 'start-fast' | 'hurry' | 'complete' | 'rewind' | 'none';
+
+/** Pure scroll rules; first match wins. */
+export function decideAction(state: ParaState, g: Geo): Action {
+  if ((state === 'idle' || state === 'rewound' || state === 'generating') && g.bottom < 0) {
+    return 'complete';
+  }
+  if (state === 'generating' && Math.abs(g.velocity) > 3000) return 'complete';
+  if (state === 'generating' && g.top < g.vh * 0.5) return 'hurry';
+  if (state === 'idle' && g.top < g.vh * (4 / 3)) return 'start-full';
+  if (state === 'rewound' && g.top < g.vh * (4 / 3)) return 'start-fast';
+  if (state === 'done' && g.top > g.vh && g.velocity < 0) return 'rewind';
+  return 'none';
+}
+
+export function createDirector(paras: DecodeParagraph[]): {
+  update(): void;
+  completeAll(): void;
+  completeAbove(el: Element): void;
+  destroy(): void;
+} {
+  let finished = false; // skip / reduced motion: everything is final, nothing more to decide
+
+  function update(): void {
+    if (finished) return;
+    const vh = window.innerHeight;
+    const velocity = getVelocity();
+    for (const p of paras) {
+      const r = p.el.getBoundingClientRect();
+      const action = decideAction(p.state, { top: r.top, bottom: r.bottom, vh, velocity });
+      switch (action) {
+        case 'start-full':
+          void p.generate('full');
+          break;
+        case 'start-fast':
+          void p.generate('fast');
+          break;
+        case 'hurry':
+          p.hurry();
+          break;
+        case 'complete':
+          p.complete();
+          break;
+        case 'rewind':
+          p.rewind();
+          break;
+      }
+    }
+  }
+
+  function completeAll(): void {
+    finished = true;
+    for (const p of paras) if (p.state !== 'done') p.complete();
+  }
+
+  function completeAbove(el: Element): void {
+    const limit = el.getBoundingClientRect().top;
+    for (const p of paras) {
+      if (p.state !== 'done' && p.el.getBoundingClientRect().top < limit) p.complete();
+    }
+  }
+
+  const unSkip = onSkip(completeAll);
+  const onVisibility = () => {
+    if (document.visibilityState === 'visible') update();
+  };
+  const onScroll = () => update();
+  document.addEventListener('visibilitychange', onVisibility);
+  window.addEventListener('scroll', onScroll, { passive: true });
+  window.addEventListener('resize', onScroll);
+
+  if (prefersReducedMotion() || isSkipped()) {
+    completeAll();
+  } else {
+    const hash = typeof location !== 'undefined' ? location.hash : '';
+    if (hash.length > 1) {
+      let target: Element | null = null;
+      try {
+        target = document.getElementById(decodeURIComponent(hash.slice(1)));
+      } catch {
+        /* malformed hash */
+      }
+      if (target) completeAbove(target);
+    }
+    update();
+  }
+
+  return {
+    update,
+    completeAll,
+    completeAbove,
+    destroy() {
+      unSkip();
+      document.removeEventListener('visibilitychange', onVisibility);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
+    },
+  };
+}
