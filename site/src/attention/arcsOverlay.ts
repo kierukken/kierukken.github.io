@@ -28,9 +28,10 @@ export class ArcsOverlay {
   constructor() {
     const c = document.createElement('canvas');
     c.setAttribute('aria-hidden', 'true');
-    c.style.cssText = 'position:fixed;inset:0;width:100vw;height:100vh;pointer-events:none;z-index:5';
+    c.style.cssText = 'position:fixed;top:0;left:0;pointer-events:none;z-index:5';
     document.body.appendChild(c);
     this.canvas = c;
+    this.resize();
     this.unsubs.push(onSkip(() => this.clear()));
     window.addEventListener('resize', this.onResize);
   }
@@ -78,6 +79,8 @@ export class ArcsOverlay {
 
   private resize(): void {
     this.dpr = window.devicePixelRatio || 1;
+    this.canvas.style.width = `${window.innerWidth}px`;
+    this.canvas.style.height = `${window.innerHeight}px`;
     this.canvas.width = Math.round(window.innerWidth * this.dpr);
     this.canvas.height = Math.round(window.innerHeight * this.dpr);
   }
@@ -86,7 +89,6 @@ export class ArcsOverlay {
     this.raf = 0;
     if (!this.ctx) {
       this.ctx = this.canvas.getContext('2d');
-      this.resize();
     }
     const ctx = this.ctx;
     if (!ctx) return;

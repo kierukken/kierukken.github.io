@@ -56,3 +56,15 @@ test('endpoints is null-safe when a token element is gone', () => {
   expect(o.endpoints(p, 0, 5)).toBeNull();
   o.destroy();
 });
+test('canvas CSS size and pixel buffer both derive from innerWidth/innerHeight', () => {
+  const w = window.innerWidth, h = window.innerHeight, d = window.devicePixelRatio;
+  Object.assign(window, { innerWidth: 390, innerHeight: 700, devicePixelRatio: 2 });
+  const o = new ArcsOverlay();
+  const c = document.body.querySelector('canvas[aria-hidden="true"]:last-of-type') as HTMLCanvasElement;
+  expect(c.style.width).toBe('390px');
+  expect(c.style.height).toBe('700px');
+  expect(c.width).toBe(780);
+  expect(c.height).toBe(1400);
+  o.destroy();
+  Object.assign(window, { innerWidth: w, innerHeight: h, devicePixelRatio: d });
+});
