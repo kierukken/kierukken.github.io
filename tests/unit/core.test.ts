@@ -71,3 +71,19 @@ test('prefersReducedMotion is false when matchMedia is unavailable', () => {
   vi.stubGlobal('matchMedia', undefined);
   expect(prefersReducedMotion()).toBe(false);
 });
+
+test('a throwing subscriber does not stop the others; error is surfaced', () => {
+  const err = vi.spyOn(console, 'error').mockImplementation(() => {});
+  const a = vi.fn();
+  const c = vi.fn();
+  onSkip(a);
+  onSkip(() => {
+    throw new Error('boom');
+  });
+  onSkip(c);
+  expect(() => triggerSkip()).toThrow('boom');
+  expect(a).toHaveBeenCalledTimes(1);
+  expect(c).toHaveBeenCalledTimes(1);
+  expect(isSkipped()).toBe(true);
+  err.mockRestore();
+});

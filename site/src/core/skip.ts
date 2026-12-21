@@ -21,7 +21,18 @@ export function triggerSkip(): void {
   skipped = true;
   const list = [...subscribers];
   subscribers.clear();
-  for (const cb of list) cb();
+  const errors: unknown[] = [];
+  for (const cb of list) {
+    try {
+      cb();
+    } catch (e) {
+      errors.push(e);
+    }
+  }
+  if (errors.length > 0) {
+    for (const e of errors) console.error(e);
+    throw errors[0];
+  }
 }
 
 export function isSkipped(): boolean {
