@@ -3,27 +3,41 @@ import { prefersReducedMotion } from '../core/motion.ts';
 import { getVelocity } from '../core/scroll.ts';
 import type { DecodeParagraph, ParaState } from './paragraph.ts';
 
-export type Geo = { top: number; bottom: number; vh: number; velocity: number };
+export type Geo = {
+  top: number;
+  bottom: number;
+  vh: number;
+  velocity: number;
+  /** The page can't scroll any further down. */
+  atEnd?: boolean;
+};
 export type Action = 'start-full' | 'start-fast' | 'hurry' | 'complete' | 'rewind' | 'none';
 
 /** Dead-band (px/s): upward drift slower than this never rewinds. */
 export const REWIND_VELOCITY = -60;
-/** A paragraph starts (and regenerates) once its top is within this many viewports. */
-export const START_LINE = 4 / 3;
-/** Hysteresis: rewind only this far (in viewports) below the start line, so the two never alternate. */
-export const REWIND_MARGIN = 0.1;
+/** Scrolling faster than this (px/s) is a flick: nothing starts, and what is generating completes. */
+export const FLICK_VELOCITY = 3000;
+/** A block starts (and regenerates) once its top is this far down the viewport: properly on screen. */
+export const START_LINE = 0.8;
+/** Rewind only once off-screen by a margin: visible text never disappears, and it never alternates with a start. */
+export const REWIND_LINE = 1.1;
+/** A block whose top is above this is about to leave the screen: finish it quickly. */
+export const HURRY_LINE = 0.1;
 
 /** Pure scroll rules; first match wins. */
 export function decideAction(state: ParaState, g: Geo): Action {
   if ((state === 'idle' || state === 'rewound' || state === 'generating') && g.bottom < 0) {
     return 'complete';
   }
-  if (state === 'generating' && Math.abs(g.velocity) > 3000) return 'complete';
-  if (state === 'generating' && g.top < g.vh * 0.5) return 'hurry';
-  if (state === 'idle' && g.top < g.vh * START_LINE) return 'start-full';
+  const flick = Math.abs(g.velocity) > FLICK_VELOCITY;
+  if (state === 'generating' && flick) return 'complete';
+  if (state === 'generating' && g.top < g.vh * HURRY_LINE) return 'hurry';
+  // At the end of the page the last blocks can't scroll up to the start line: visible is enough.
+  const reached = !flick && g.top < g.vh * (g.atEnd ? 1 : START_LINE);
+  if (state === 'idle' && reached) return 'start-full';
   // Regenerate only when not scrolling up: the reader is coming back down to it.
-  if (state === 'rewound' && g.top < g.vh * START_LINE && g.velocity >= 0) return 'start-fast';
-  if (state === 'done' && g.top > g.vh * (START_LINE + REWIND_MARGIN) && g.velocity < REWIND_VELOCITY) {
+  if (state === 'rewound' && reached && g.velocity >= 0) return 'start-fast';
+  if (state === 'done' && g.top > g.vh * REWIND_LINE && g.velocity < REWIND_VELOCITY) {
     return 'rewind';
   }
   return 'none';
@@ -37,10 +51,21 @@ export type SpecLike = {
   complete(): void;
 };
 
+/** Still being written, or waiting to be. A line's colour settle after its text is final doesn't count. */
+const isPending = (l: SpecLike) => l.state !== 'done' && !l.el.hasAttribute('data-text-final');
+
+type Block = { para: DecodeParagraph } | { line: SpecLike };
+const elOf = (b: Block): Element => ('para' in b ? b.para.el : b.line.el);
+
+/**
+ * Generates the page one block at a time, in page order: hero, then each heading and paragraph once
+ * the reader reaches it and the block before it has finished.
+ */
 export function createDirector(
   paras: DecodeParagraph[],
-  /** headings: started by the paragraphs' start rule, completed when flicked past.
-   *  hero: played by main.ts in sequence; the director only completes them (deep link, skip). */
+  /** headings: queued with the paragraphs, completed when scrolled past.
+   *  hero: played by main.ts in sequence; the director only completes them (scrolled past, deep link,
+   *  skip) and holds the queue until they are written. */
   specs: { headings?: SpecLike[]; hero?: SpecLike[] } = {},
 ): {
   update(): void;
@@ -51,47 +76,37 @@ export function createDirector(
   let finished = false; // skip / reduced motion: everything is final, nothing more to decide
   const headings = specs.headings ?? [];
   const hero = specs.hero ?? [];
-  // A paragraph waits for the heading of its own section to start first.
-  const gateOf = new Map<DecodeParagraph, SpecLike>();
-  for (const p of paras) {
-    const sec = p.el.closest('section');
-    const h = sec && headings.find((l) => l.el.closest('section') === sec);
-    if (h) gateOf.set(p, h);
-  }
+  const blocks: Block[] = [...headings.map((line) => ({ line })), ...paras.map((para) => ({ para }))].sort((a, b) =>
+    elOf(a).compareDocumentPosition(elOf(b)) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+  );
 
   function update(): void {
     if (finished) return;
     const vh = window.innerHeight;
     const velocity = getVelocity();
-    // Headings first, so a heading and its paragraph crossing the start line together start together.
-    for (const h of headings) {
-      if (h.state === 'done') continue;
-      const r = h.el.getBoundingClientRect();
-      const action = decideAction(h.state, { top: r.top, bottom: r.bottom, vh, velocity });
-      if (action === 'start-full') void h.play();
-      else if (action === 'complete') h.complete();
+    const atEnd = window.scrollY + vh >= document.documentElement.scrollHeight - 2;
+    for (const l of hero) {
+      if (l.state !== 'done' && l.el.getBoundingClientRect().bottom < 0) l.complete();
     }
-    for (const p of paras) {
-      const r = p.el.getBoundingClientRect();
-      const action = decideAction(p.state, { top: r.top, bottom: r.bottom, vh, velocity });
-      const gated = gateOf.get(p)?.state === 'idle';
-      switch (action) {
-        case 'start-full':
-          if (!gated) void p.generate('full');
-          break;
-        case 'start-fast':
-          if (!gated) void p.generate('fast');
-          break;
-        case 'hurry':
-          p.hurry();
-          break;
-        case 'complete':
-          p.complete();
-          break;
-        case 'rewind':
-          p.rewind();
-          break;
+    // The queue is held by the first block still being written, or not reached yet.
+    let held = hero.some(isPending);
+    for (const b of blocks) {
+      const r = elOf(b).getBoundingClientRect();
+      const state = 'para' in b ? b.para.state : b.line.state;
+      const action = decideAction(state, { top: r.top, bottom: r.bottom, vh, velocity, atEnd });
+      if ('line' in b) {
+        if (action === 'complete') b.line.complete();
+        else if (action === 'start-full' && !held) void b.line.play();
+        held ||= isPending(b.line);
+        continue;
       }
+      const p = b.para;
+      if (action === 'complete') p.complete();
+      else if (action === 'hurry') p.hurry();
+      else if (action === 'rewind') p.rewind();
+      else if (action === 'start-full' && !held) void p.generate('full');
+      else if (action === 'start-fast' && !held) void p.generate('fast');
+      held ||= p.state !== 'done';
     }
   }
 

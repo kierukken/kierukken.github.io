@@ -27,7 +27,7 @@ test('hero done', async ({ page }, info) => {
 });
 
 /**
- * Put About's first paragraph just below mid-screen (so it generates at full speed, not hurried),
+ * Put About's first paragraph just below mid-screen (past the start line),
  * then reload: the browser restores the position, so no jump reads as a fast flick (which completes).
  */
 async function aboutInView(page: Page): Promise<void> {
@@ -55,8 +55,14 @@ test('About done', async ({ page }, info) => {
   await page.goto('/');
   await fontsReady(page);
   await aboutInView(page);
-  for (const p of await page.locator('#about p[data-decode]').all())
-    await expect(p.locator('.decode-layer')).toHaveText((await p.locator('.sr-text').textContent())!, { timeout: 10000 });
+  for (const p of await page.locator('#about p[data-decode]').all()) {
+    // Blocks only start once on screen, so bring each one up as a reader would.
+    await p.evaluate((el) => {
+      const d = el.getBoundingClientRect().top - window.innerHeight * 0.6;
+      if (d > 0) window.scrollBy({ top: d, behavior: 'instant' });
+    });
+    await expect(p.locator('.decode-layer')).toHaveText((await p.locator('.sr-text').textContent())!, { timeout: 15000 });
+  }
   await expect(page.locator('#about .tok-rej')).toHaveCount(0);
   await page.waitForTimeout(800); // boxes fade out
   await shoot(page, info, 'about-done');
@@ -73,6 +79,7 @@ test('frame rate while About generates', async ({ page }, info) => {
   test.skip(info.project.name !== 'desktop', 'desktop FPS check');
   await page.goto('/');
   await fontsReady(page);
+  await aboutInView(page);
   await page.waitForFunction(() => document.querySelectorAll('#about .decode-layer .tok').length > 0);
   const sample = () =>
     page.evaluate(

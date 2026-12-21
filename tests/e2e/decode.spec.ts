@@ -1,16 +1,37 @@
 import { test, expect, type Page } from '@playwright/test';
 
 const ABOUT = 'I\'m a second-year Honours Specialization Computer Science student';
+/** Scroll (as a reader would, not a flick) until the element's top is `frac` down the viewport. */
+async function scrollToFrac(page: Page, selector: string, frac: number): Promise<void> {
+  for (let i = 0; i < 80; i++) {
+    const d = await page.locator(selector).first().evaluate((el, f) => el.getBoundingClientRect().top - innerHeight * f, frac);
+    if (Math.abs(d) < 4) return;
+    const moved = await page.evaluate((dy) => {
+      const y = scrollY;
+      scrollBy({ top: dy, behavior: 'instant' });
+      return scrollY !== y;
+    }, Math.max(-30, Math.min(30, d)));
+    if (!moved) return; // end of the page
+    await page.waitForTimeout(16);
+  }
+}
+/** Make the page as long as the finished site will be. */
+const lengthen = (page: Page) =>
+  page.evaluate(() => {
+    const d = document.createElement('div');
+    d.style.height = '5000px';
+    document.querySelector('.main-col')!.append(d);
+  });
+
 test('scrolling decodes About and it ends with exact text', async ({ page }) => {
   await page.goto('/');
-  await page.locator('#about').scrollIntoViewIfNeeded();
+  await scrollToFrac(page, '#about p[data-decode]', 0.4);
   const layer = page.locator('#about p[data-decode] .decode-layer').first();
-  await expect(layer).toContainText(ABOUT, { timeout: 6000 });
-  // Both About paragraphs are in view on desktop and decode together (~4 s incl. the 1.2 s struck-draft
-  // linger, ruling R5), so allow 6 s rather than the plan's 3 s for the last struck draft to clear.
-  await expect(page.locator('#about .tok-rej')).toHaveCount(0, { timeout: 6000 });
+  await expect(layer).toContainText(ABOUT, { timeout: 12000 });
+  // Hero, heading, then one paragraph after another (~5 s each incl. a struck draft's linger).
   for (const p of await page.locator('#about p[data-decode]').all())
-    await expect(p.locator('.decode-layer')).toHaveText((await p.locator('.sr-text').textContent())!);
+    await expect(p.locator('.decode-layer')).toHaveText((await p.locator('.sr-text').textContent())!, { timeout: 12000 });
+  await expect(page.locator('#about .tok-rej')).toHaveCount(0);
 });
 test('skip renders everything final at once', async ({ page }) => {
   await page.goto('/');
@@ -36,8 +57,10 @@ test('deep link renders content above the anchor', async ({ page }) => {
 });
 test('a fast flick past About leaves it fully written', async ({ page }) => {
   await page.goto('/');
+  await lengthen(page);
+  await page.waitForTimeout(500); // Lenis re-measures the page on a 250 ms debounce
   await page.mouse.wheel(0, 6000);
-  await page.waitForTimeout(300);
+  await page.waitForFunction(() => document.querySelector('#about')!.getBoundingClientRect().bottom < 0, null, { timeout: 5000 });
   for (const p of await page.locator('#about p[data-decode]').all())
     await expect(p.locator('.decode-layer')).toHaveText((await p.locator('.sr-text').textContent())!);
 });
@@ -48,7 +71,8 @@ test('content exists without JavaScript', async ({ browser }) => {
 });
 test('skip pressed while a struck draft lingers leaves no struck word behind', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('.decode-layer .tok-rej').first()).toBeAttached({ timeout: 6000 });
+  await scrollToFrac(page, '#about p[data-decode]', 0.5);
+  await expect(page.locator('.decode-layer .tok-rej').first()).toBeAttached({ timeout: 15000 });
   await page.getByRole('button', { name: 'Skip to output' }).click();
   await expect(page.locator('.tok-rej')).toHaveCount(0);
   await expect(page.locator('.spec-tok.is-struck')).toHaveCount(0);
@@ -107,7 +131,7 @@ test('hero text is final within 4000 ms of navigation even when webfonts are slo
 });
 
 // Final review #3: a section's heading starts no later than its paragraphs (same start line).
-test('the About heading has text whenever its first paragraph has tokens (no scrolling)', async ({ page }) => {
+test('the About heading has text whenever its first paragraph has tokens', async ({ page }) => {
   await page.addInitScript(() => {
     const w = window as unknown as { __headingLate: number; __paraSeen: boolean };
     w.__headingLate = 0;
@@ -124,7 +148,8 @@ test('the About heading has text whenever its first paragraph has tokens (no scr
     requestAnimationFrame(tick);
   });
   await page.goto('/');
-  await page.waitForFunction(() => (window as unknown as { __paraSeen: boolean }).__paraSeen, null, { timeout: 8000 });
+  await scrollToFrac(page, '#about p[data-decode]', 0.5);
+  await page.waitForFunction(() => (window as unknown as { __paraSeen: boolean }).__paraSeen, null, { timeout: 12000 });
   await page.waitForTimeout(1500);
   expect(await page.evaluate(() => (window as unknown as { __headingLate: number }).__headingLate)).toBe(0);
 });
@@ -171,4 +196,47 @@ test('drag-selecting a finished paragraph selects its text; select-all has each 
   }
   for (const text of ['Charlie is an ML engineer.', 'Selected projects'])
     expect(all.split(text).length - 1).toBe(1);
+});
+
+test('nothing below the reader is written early', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('[data-spec="hero-2"]')).toHaveClass(/is-complete/, { timeout: 6000 });
+  await page.waitForTimeout(1000);
+  await expect(page.locator('#next .decode-layer .tok')).toHaveCount(0);
+  await expect(page.locator('#next h2 .spec-layer')).toHaveText('');
+});
+
+test('blocks generate one at a time and all finish by the end of the page, with the net in view', async ({ page }, info) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __early: string[] };
+    w.__early = [];
+    const tick = () => {
+      // Every block before one that has text must itself be finished.
+      const blocks = [...document.querySelectorAll('.hero-line, h2[data-spec], p[data-decode]')];
+      const started = blocks.map((b) => !!b.querySelector('.decode-layer .tok, .spec-layer .spec-tok'));
+      const last = started.lastIndexOf(true);
+      blocks.slice(0, Math.max(0, last)).forEach((b, i) => {
+        if (!b.matches('.is-final, [data-text-final]')) w.__early.push(`${last} started before ${i} finished`);
+      });
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
+  await page.goto('/');
+  await scrollToFrac(page, '#next p[data-decode]', 0); // as far as the page goes
+  const paras = await page.locator('p[data-decode]').all();
+  for (const p of paras) await expect(p).toHaveClass(/is-final/, { timeout: 12000 });
+  expect(await page.evaluate(() => (window as unknown as { __early: string[] }).__early)).toEqual([]);
+  await expect(page.locator(info.project.name === 'desktop' ? '.net-panel' : '.net-strip')).toBeInViewport({ ratio: 1 });
+});
+
+test('the net stays beside the reader all the way down a long page', async ({ page }, info) => {
+  await page.goto('/');
+  await lengthen(page);
+  const net = page.locator(info.project.name === 'desktop' ? '.net-panel' : '.net-strip');
+  for (const y of [0, 1500, 3000, 4500]) {
+    await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), y);
+    await expect.poll(() => page.evaluate(() => scrollY)).toBe(y);
+    await expect(net).toBeInViewport({ ratio: 1 });
+  }
 });
