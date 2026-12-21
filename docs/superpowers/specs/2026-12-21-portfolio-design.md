@@ -95,9 +95,9 @@ Amber was chosen over signal red because red reads as "error" on a page full of 
 ## 7. Section behaviour
 
 ### 7.1 Intro: diffusion denoise
-Full-screen dot grid starts as noise and denoises over ~50 visible steps (`step 12/50` label) into a halftone of **Charlie's name** (decided for now). Total ≤ ~2.5 s. Any scroll, key press or tap completes it instantly. Rendered with a lightweight WebGL points layer so thousands of dots stay smooth (canvas 2D is fine elsewhere).
+Full-screen dot grid starts as noise and denoises over ~50 visible steps (`step 12/50` label) into a halftone **portrait of Charlie with the name beneath it** (a rough drawing for now: perm, square glasses). The portrait then dissolves while the name's dots glide up to the heading. Total ≤ ~3 s. Any scroll, key press or tap completes it instantly. Rendered with a lightweight WebGL points layer so thousands of dots stay smooth (canvas 2D is fine elsewhere).
 - **Handoff into 7.2, so the name isn't shown twice:** the dots settle into the letter shapes, then each letter's dots resolve into the real Playfair glyph as that letter is sampled. The dot-name and the sampled name are one continuous moment, not two.
-- **Photo later (decided):** Charlie wants to switch the halftone to a portrait photo down the line. Build the intro so its dot targets come from a single source image (the name rendered to an offscreen canvas now, a photo later), so the switch is swapping the source plus giving the photo a home near About, not a rewrite.
+- **Photo later (decided):** Charlie wants to switch the drawn portrait to a photo down the line. The dot targets come from a single source image, so the switch is replacing the drawing (`site/src/intro/portrait.ts`) with the photo, plus giving the photo a home near About.
 
 ### 7.2 Name: sampling from logits
 Each letter of "Charlie Qiu" (Playfair; mixed case, since capitals overflow the text column) flickers through candidate characters with tiny probability bars above, then locks on the argmax. `temperature 0.7` label in a corner.

@@ -4,6 +4,17 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Charlie Qiu</title>
+    <style>
+      .opening-pending h1 { color: transparent; }
+    </style>
+    <script>
+      // The opening draws the name itself, so don't flash the finished one while the page loads.
+      // If the main script never takes over, the name comes back on its own.
+      if (location.hash.length < 2 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        document.documentElement.classList.add('opening-pending');
+        setTimeout(() => document.documentElement.classList.remove('opening-pending'), 3000);
+      }
+    </script>
   </head>
   <body>
     <nav class="section-index" aria-label="Sections">

@@ -2,7 +2,7 @@
 
 > **For agentic workers:** REQUIRED SUB-SKILL: Use superpowers:subagent-driven-development or superpowers:executing-plans to implement this plan task-by-task. Steps use checkbox (`- [ ]`) syntax for tracking.
 
-**Goal:** Open the site with a dot grid that denoises into Charlie's name, whose letters are then sampled one by one into real type, running straight into the hero tagline.
+**Goal:** Open the site with a dot grid that denoises into a rough portrait of Charlie (perm, square glasses) with the name under it; the name's dots glide up to the heading, whose letters are then sampled one by one into real type, running straight into the hero tagline.
 
 **Architecture:** Pure modules (opening mode, noise schedule, dot targets, letter plan) are unit-tested. Two thin renderers consume them: a raw-WebGL points canvas and a DOM name layer. `opening.ts` owns the clock and is the only thing `main.ts` talks to. The existing director already holds the page's queue until the hero lines are written, so it needs no change.
 
@@ -11,6 +11,16 @@
 **Spec:** `docs/superpowers/specs/2026-12-21-portfolio-design.md` §7.1, §7.2, §7.4 rules 4, 6, 7.
 
 **Series:** Plan 2 of 4.
+
+## Revision: portrait intro (Charlie, at the build handoff)
+
+Where this section and a task disagree, this section wins.
+
+- The source image is `introImage()`: a drawn portrait (`portrait.ts`) centred on screen, name centred beneath it at the heading's own size.
+- `OPENING = { steps: 50, denoiseMs: 1600, holdMs: 300, glideMs: 350, nameAtMs: 2100, letterGapMs: 65, letterMs: 250, flickers: 5, heroLeadMs: 200 }`. Hero cue at 2735 ms; the intro ends at 2935 ms, so its cap becomes 3000 ms. The 6000 ms hero limit stands.
+- From 1900 ms the portrait's dots dissolve while the name's dots glide to the real heading (one translation for all letters).
+- Grid gap 5 px (4 px on phones), so the glasses and curls read.
+- A tab opened in the background waits and plays when first shown; one hidden mid-intro finishes at once.
 
 ## Decisions made here
 
