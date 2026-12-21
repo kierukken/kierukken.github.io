@@ -1,4 +1,7 @@
 import { test, expect, type Page, type TestInfo } from '@playwright/test';
+import { returningVisitor } from './helpers.ts';
+
+test.beforeEach(({ page }) => returningVisitor(page));
 
 const DIR = 'test-results/screens';
 
@@ -12,17 +15,17 @@ async function fontsReady(page: Page): Promise<void> {
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
 }
 
-test('hero mid-animation (t ≈ 1.2 s)', async ({ page }, info) => {
+test('hero mid-animation (t ≈ 1.8 s)', async ({ page }, info) => {
   await page.goto('/');
   await fontsReady(page);
-  await page.waitForTimeout(1200);
+  await page.waitForTimeout(1800);
   await shoot(page, info, 'hero-mid');
 });
 
 test('hero done', async ({ page }, info) => {
   await page.goto('/');
   // Budgets are asserted in decode.spec.ts (R9b); here only wait for the settled state to shoot it.
-  await expect(page.locator('[data-spec="hero-2"]')).toHaveClass(/is-complete/, { timeout: 5000 });
+  await expect(page.locator('[data-spec="hero-2"]')).toHaveClass(/is-complete/, { timeout: 6000 });
   await shoot(page, info, 'hero-done');
 });
 

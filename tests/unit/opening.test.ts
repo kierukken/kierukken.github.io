@@ -13,12 +13,12 @@ beforeEach(() => {
 afterEach(() => vi.useRealTimers());
 
 function setup(mode: OpeningMode, noGl = false) {
-  let lock: (i: number) => void = () => {};
+  let sample: (i: number) => void = () => {};
   const name = {
     letters: planLetters('Charlie Qiu', createRng(1)),
     play: vi.fn(() => Promise.resolve()),
     complete: vi.fn(),
-    onLock: (cb: (i: number) => void) => { lock = cb; },
+    onSample: (cb: (i: number) => void) => { sample = cb; },
   };
   const dots = { draw: vi.fn(), resolveLetter: vi.fn(), destroy: vi.fn() } satisfies Dots;
   let lose: () => void = () => {};
@@ -26,7 +26,7 @@ function setup(mode: OpeningMode, noGl = false) {
   const o = playOpening({ mode, name, makeDots });
   let hero = false;
   void o.heroCue.then(() => (hero = true));
-  return { o, name, dots, makeDots, hero: () => hero, lock: (i: number) => lock(i), lose: () => lose() };
+  return { o, name, dots, makeDots, hero: () => hero, sample: (i: number) => sample(i), lose: () => lose() };
 }
 const go = (ms: number) => vi.advanceTimersByTimeAsync(ms);
 const html = document.documentElement.classList;
@@ -43,28 +43,28 @@ test.each([['name', false], ['full', true]] as [OpeningMode, boolean][])(
   '%s (WebGL missing: %s) starts with the letters', async (mode, noGl) => {
     const t = setup(mode, noGl);
     expect(t.name.play).toHaveBeenCalledTimes(1);
-    await go(634);
+    await go(334);
     expect(t.hero()).toBe(false);
     await go(1);
     expect(t.hero()).toBe(true);
     expect(html.contains('intro-on')).toBe(false);
   });
-test('full: dots, then letters at 2100 ms, hero at 2735 ms, dots gone after the last letter', async () => {
+test('full: dots, then letters at 2050 ms, hero at 2385 ms, dots gone after the last letter', async () => {
   const t = setup('full');
   expect(html.contains('intro-on')).toBe(true);
-  await go(2099);
+  await go(2049);
   expect(t.dots.draw).toHaveBeenCalled();
   expect(t.name.play).not.toHaveBeenCalled();
   await go(1);
   expect(t.name.play).toHaveBeenCalledTimes(1);
-  t.lock(3);
+  t.sample(3);
   expect(t.dots.resolveLetter).toHaveBeenCalledWith(3, expect.any(Number));
-  await go(634);
+  await go(334);
   expect(t.hero()).toBe(false);
   await go(1);
   expect(t.hero()).toBe(true);
   expect(t.dots.destroy).not.toHaveBeenCalled();
-  await go(500);
+  await go(900);
   expect(t.dots.destroy).toHaveBeenCalledTimes(1);
   expect(html.contains('intro-on')).toBe(false);
 });
@@ -74,7 +74,7 @@ test('losing the WebGL context goes straight to the letters', async () => {
   t.lose();
   expect(t.dots.destroy).toHaveBeenCalled();
   expect(t.name.play).toHaveBeenCalledTimes(1);
-  await go(635);
+  await go(335);
   expect(t.hero()).toBe(true);
   await go(5000);
   expect(t.name.play).toHaveBeenCalledTimes(1);

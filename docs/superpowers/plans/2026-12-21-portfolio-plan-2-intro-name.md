@@ -17,8 +17,9 @@
 Where this section and a task disagree, this section wins.
 
 - The source image is `introImage()`: a drawn portrait (`portrait.ts`) centred on screen, name centred beneath it at the heading's own size.
-- `OPENING = { steps: 50, denoiseMs: 1600, holdMs: 300, glideMs: 350, nameAtMs: 2100, letterGapMs: 65, letterMs: 250, flickers: 5, heroLeadMs: 200 }`. Hero cue at 2735 ms; the intro ends at 2935 ms, so its cap becomes 3000 ms. The 6000 ms hero limit stands.
-- From 1900 ms the portrait's dots dissolve while the name's dots glide to the real heading (one translation for all letters).
+- `OPENING = { steps: 50, denoiseMs: 1600, holdMs: 200, glideMs: 350, nameAtMs: 2050, letterGapMs: 65, letterMs: 250, flickers: 5, heroLeadMs: 500 }` (trimmed after measuring 6.1 s with slow fonts). Hero cue at 2385 ms; the intro ends at 2885 ms, so its cap becomes 3000 ms. The 6000 ms hero limit stands.
+- From 1800 ms the portrait's dots dissolve while the name's dots glide to the real heading (one translation for all letters).
+- A letter's dots fade as its sampling starts (`onSample`, replacing `onLock`), so guesses never pile up on dots.
 - Grid gap 5 px (4 px on phones), so the glasses and curls read.
 - A tab opened in the background waits and plays when first shown; one hidden mid-intro finishes at once.
 

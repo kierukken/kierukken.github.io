@@ -15,21 +15,22 @@ const readable = () => {
 };
 const layer = () => h1.querySelector('.name-layer')!.textContent;
 
-test('samples every letter, locks in order, and is readable to assistive tech throughout', async () => {
+test('samples every letter in order, and is readable to assistive tech throughout', async () => {
   const n = new NameSampler(h1, { seed: 3 });
   readable();
   expect(layer()).toBe('');
-  const locks: number[] = [];
-  n.onLock((i) => locks.push(i));
+  const sampled: number[] = [];
+  n.onSample((i) => sampled.push(i));
   let done = false;
   void n.play().then(() => (done = true));
   await vi.advanceTimersByTimeAsync(400);
   readable();
+  expect(sampled).toEqual([0, 1, 2, 3, 4, 5, 6]); // one every 65 ms
   expect(h1.querySelectorAll('.name-bars').length).toBeGreaterThan(0);
   expect(done).toBe(false);
   await vi.advanceTimersByTimeAsync(435);
   expect(done).toBe(true);
-  expect(locks).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  expect(sampled).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
   await vi.advanceTimersByTimeAsync(300);
   expect(layer()).toBe('Charlie Qiu');
   expect(h1.querySelector('.name-bars')).toBeNull();

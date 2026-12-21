@@ -72,6 +72,9 @@ export function createDotField(d: {
   const dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.round(d.width * dpr);
   canvas.height = Math.round(d.height * dpr);
+  // Sized in px: the picture is laid out on exactly this window size.
+  canvas.style.width = `${d.width}px`;
+  canvas.style.height = `${d.height}px`;
   const gl = canvas.getContext('webgl', { alpha: true, antialias: false });
   if (!gl) return null;
   const prog = program(gl);

@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 
 test('page renders with the visual system', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('h1')).toHaveText('Charlie Qiu');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveAccessibleName('Charlie Qiu');
   const bg = await page.evaluate(() => getComputedStyle(document.body).backgroundColor);
   expect(bg).toBe('rgb(5, 5, 5)');
   const h1Font = await page.locator('h1').evaluate(el => getComputedStyle(el).fontFamily);

@@ -15,7 +15,8 @@
 .name-letter {
   position: absolute;
   white-space: pre;
-  text-align: center;
+  display: flex; /* centres guesses wider than the slot */
+  justify-content: center;
   color: var(--pencil);
 }
 .name-letter.is-locked { color: var(--ink); }
@@ -55,9 +56,8 @@
 /* Dots: over the page, under the buttons and the phone strip. */
 .intro-canvas {
   position: fixed;
-  inset: 0;
-  width: 100%;
-  height: 100%;
+  left: 0;
+  top: 0;
   z-index: 5;
   pointer-events: none;
 }
@@ -66,6 +66,8 @@
   left: 24px;
   top: 24px;
   z-index: 5;
+  padding: 2px 6px;
+  background: var(--bg);
   font-size: 11px;
   line-height: 1.4;
   color: var(--dim);
@@ -78,4 +80,8 @@
 @media (max-width: 819px) {
   .name-temp,
   .intro-step { font-size: 14px; }
+  /* Not quite opaque on purpose: under a solid bar covering its bottom edge, Chromium drops the same
+     height from the TOP of a full-window WebGL canvas. */
+  .intro-on body::after,
+  .intro-on .net-strip { opacity: 0.99; }
 }

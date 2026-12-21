@@ -20,7 +20,7 @@ export class NameSampler {
   private sizer: HTMLElement;
   private layer: HTMLElement;
   private timers = new Set<number>();
-  private lockCbs: ((letter: number) => void)[] = [];
+  private sampleCbs: ((letter: number) => void)[] = [];
   private finished = false;
   private resolve: (() => void) | null = null;
 
@@ -50,8 +50,9 @@ export class NameSampler {
     });
   }
 
-  onLock(cb: (letter: number) => void): void {
-    this.lockCbs.push(cb);
+  /** Called as each letter starts to be sampled. */
+  onSample(cb: (letter: number) => void): void {
+    this.sampleCbs.push(cb);
   }
 
   /** Resolves when the last letter locks. */
@@ -108,9 +109,7 @@ export class NameSampler {
     glyph.textContent = l.frames[0];
     const frameMs = OPENING.letterMs / l.frames.length;
     l.frames.slice(1).forEach((f, k) => this.at((k + 1) * frameMs, () => (glyph.textContent = f)));
-    this.at(OPENING.letterMs, () => {
-      slot.classList.add('is-locked');
-      for (const cb of this.lockCbs) cb(i);
-    });
+    this.at(OPENING.letterMs, () => slot.classList.add('is-locked'));
+    for (const cb of this.sampleCbs) cb(i);
   }
 }

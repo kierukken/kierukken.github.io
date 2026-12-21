@@ -6,6 +6,7 @@ import './styles/decode.css';
 import './styles/net.css';
 import './styles/spec.css';
 import './styles/ui.css';
+import './styles/intro.css';
 import { gsap } from 'gsap';
 import { isSkipped, onSkip } from './core/skip.ts';
 import { prefersReducedMotion } from './core/motion.ts';
@@ -16,6 +17,11 @@ import { NetPanel } from './net/netPanel.ts';
 import { ArcsOverlay } from './attention/arcsOverlay.ts';
 import { SCRIPTS } from './spec/scripts.ts';
 import { SpecLine } from './spec/specLine.ts';
+import { createDotField } from './intro/dotField.ts';
+import { introSeen, markIntroSeen, openingMode, type OpeningMode } from './intro/mode.ts';
+import { NameSampler } from './intro/nameSampler.ts';
+import { playOpening, type Dots } from './intro/opening.ts';
+import { introImage, letterOf, makeGrid, sampleTargets } from './intro/source.ts';
 import { mountSkipButton } from './ui/skipButton.ts';
 
 /** Max wait for webfonts before body decoding starts anyway (fallback metrics are fine, just not ideal). */
@@ -38,14 +44,55 @@ function buildSpecLines(): Spec[] {
 
 const isHero = (l: Spec) => l.el.classList.contains('hero-line');
 
-/** Hero lines play in sequence on load; headings are started by the director (same start line as paragraphs). */
-function startHero(lines: Spec[]): void {
+/** Hero lines play in sequence on the opening's cue; headings are started by the director (same start line as paragraphs). */
+function startHero(lines: Spec[], cue: Promise<void>): void {
   onSkip(() => lines.forEach((l) => l.line.complete()));
   if (isSkipped() || prefersReducedMotion()) {
     lines.forEach((l) => l.line.complete());
     return;
   }
-  void lines.filter(isHero).reduce((p, l) => p.then(() => l.line.play()), Promise.resolve());
+  void lines.filter(isHero).reduce((p, l) => p.then(() => (document.hidden ? l.line.complete() : l.line.play())), cue);
+}
+
+function currentMode(name: NameSampler): OpeningMode {
+  const r = name.el.getBoundingClientRect();
+  return openingMode({
+    reduced: prefersReducedMotion(),
+    skipped: isSkipped(),
+    hash: location.hash,
+    nameVisible: r.bottom > 0 && r.top < window.innerHeight,
+    seen: introSeen(),
+  });
+}
+
+function makeDots(name: NameSampler, onLost: () => void): Dots | null {
+  const { clientWidth: width, clientHeight: height } = document.documentElement;
+  const image = introImage(name.el, name.letters, name.letterRects(), width, height);
+  if (!image) return null;
+  const grid = makeGrid(width, height);
+  return createDotField({
+    width,
+    height,
+    grid,
+    targets: sampleTargets(image.px, grid),
+    letters: letterOf(grid, image.boxes),
+    shift: image.shift,
+    seed: 5,
+    onLost,
+  });
+}
+
+/** Opened in a background tab: the opening waits until someone is looking. */
+function shown(): Promise<void> {
+  if (!document.hidden) return Promise.resolve();
+  return new Promise((resolve) => {
+    const check = () => {
+      if (document.hidden) return;
+      document.removeEventListener('visibilitychange', check);
+      resolve();
+    };
+    document.addEventListener('visibilitychange', check);
+  });
 }
 
 function fontsReady(): Promise<unknown> {
@@ -57,6 +104,9 @@ async function init(): Promise<void> {
   // Build everything now (sizers reserve the final layout), so the text is never shown, hidden
   // and decoded again; only the animation waits for the webfonts.
   const specLines = buildSpecLines();
+  const name = new NameSampler(document.querySelector<HTMLElement>('.hero h1')!, { seed: 11 });
+  onSkip(() => name.complete());
+  if (currentMode(name) === 'none') name.complete(); // nothing to wait for
   const paras = [...document.querySelectorAll<HTMLElement>('[data-decode]')].map(
     (el, i) => new DecodeParagraph(el, { seed: i + 1 }),
   );
@@ -71,11 +121,15 @@ async function init(): Promise<void> {
   onSkip(() => paras.forEach((p) => p.state !== 'done' && p.complete()));
   mountSkipButton(document.body);
 
-  // Wait (capped) for webfonts so nothing reflows mid-animation. R9b budget: hero text final
-  // (data-text-final) within 4 s of navigation even with slow fonts.
+  // Wait (capped) for webfonts so nothing reflows mid-animation. Budget: hero text final
+  // (data-text-final) within 6 s of a first load, 4.5 s after that, even with slow fonts.
   if (!prefersReducedMotion() && !isSkipped()) await fontsReady();
+  await shown();
   initScroll();
-  startHero(specLines);
+  const mode = currentMode(name);
+  if (mode === 'full') markIntroSeen();
+  const { heroCue } = playOpening({ mode, name, makeDots: (onLost) => makeDots(name, onLost) });
+  startHero(specLines, heroCue);
   const director = createDirector(paras, {
     headings: specLines.filter((l) => !isHero(l)).map((l) => l.line),
     hero: specLines.filter(isHero).map((l) => l.line),

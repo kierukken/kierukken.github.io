@@ -6,13 +6,13 @@ import { OPENING, nameDurationMs } from './timing.ts';
 /** The dot renderer. Times are ms since the opening began. */
 export interface Dots {
   draw(ms: number): void;
-  /** Letter `i` is now real text: fade its dots. */
+  /** Letter `i` is being sampled as real type: fade its dots, so guesses don't pile up on them. */
   resolveLetter(i: number, ms: number): void;
   destroy(): void;
 }
 
-/** How long a letter's dots take to give way to the real glyph. */
-export const RESOLVE_MS = 200;
+/** How long a letter's dots take to give way to the glyph. */
+export const RESOLVE_MS = 160;
 
 const INPUTS = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'scroll', 'resize'] as const;
 
@@ -22,7 +22,7 @@ const INPUTS = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'scroll', 'resi
  */
 export function playOpening(o: {
   mode: OpeningMode;
-  name: Pick<NameSampler, 'letters' | 'play' | 'complete' | 'onLock'>;
+  name: Pick<NameSampler, 'letters' | 'play' | 'complete' | 'onSample'>;
   makeDots: (onLost: () => void) => Dots | null;
 }): { heroCue: Promise<void>; finish(): void } {
   const root = document.documentElement.classList;
@@ -93,7 +93,7 @@ export function playOpening(o: {
   }
   if (dots) {
     root.add('intro-on');
-    o.name.onLock((i) => dots?.resolveLetter(i, performance.now() - t0));
+    o.name.onSample((i) => dots?.resolveLetter(i, performance.now() - t0));
     const tick = () => {
       dots?.draw(performance.now() - t0);
       raf = requestAnimationFrame(tick);
