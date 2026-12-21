@@ -1,0 +1,11 @@
+:root {
+  --bg: #050505;
+  --ink: #e9e7e2;
+  --dim: #8a8a86;
+  --faint: #2e2e2c;
+  --pencil: #6c6c69;
+  --pencil-dash: #4a4a47;
+  --acc: #ffb000;
+  --display: 'Playfair Variable', serif;
+  --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
+}

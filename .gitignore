@@ -4,3 +4,7 @@ node_modules/
 .env
 .env.*
 .claude/settings.local.json
+.superpowers/
+dist/
+test-results/
+playwright-report/

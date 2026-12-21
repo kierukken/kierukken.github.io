@@ -1,0 +1,49 @@
+*, *::before, *::after { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  background-color: var(--bg);
+  background-image: radial-gradient(circle, #141413 1px, transparent 1px);
+  background-size: 9px 9px;
+  color: var(--ink);
+  font-family: var(--mono);
+  font-size: 16px;
+  line-height: 1.8;
+  font-variant-numeric: tabular-nums;
+}
+
+.page {
+  display: grid;
+  grid-template-columns: minmax(0, 68ch) 360px;
+  gap: 48px;
+  justify-content: center;
+  padding: 0 24px;
+}
+
+.main-col { max-width: 68ch; min-width: 0; }
+
+.rail {
+  position: sticky;
+  top: 12vh;
+  align-self: start;
+  width: 360px;
+}
+
+h1, h2 {
+  font-family: var(--display);
+  font-stretch: 87.5%;
+  font-weight: 900;
+  font-optical-sizing: auto;
+  line-height: 1.05;
+  margin: 0;
+}
+h1 { font-size: clamp(56px, 9vw, 120px); }
+h2 { font-size: clamp(36px, 5vw, 56px); margin: 96px 0 24px; }
+
+.hero { padding: 18vh 0 12vh; }
+.hero-line { margin: 16px 0 0; color: var(--dim); }
+
+@media (max-width: 819px) {
+  .page { grid-template-columns: minmax(0, 1fr); }
+  .rail { display: none; }
+}
