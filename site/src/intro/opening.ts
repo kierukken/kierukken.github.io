@@ -14,7 +14,9 @@ export interface Dots {
 /** How long a letter's dots take to give way to the glyph. */
 export const RESOLVE_MS = 160;
 
-const INPUTS = ['wheel', 'touchstart', 'pointerdown', 'keydown', 'scroll', 'resize'] as const;
+/** Things only a person does; any of them means "get on with it". */
+export const GESTURES = ['wheel', 'touchstart', 'pointerdown', 'keydown'] as const;
+const INPUTS = [...GESTURES, 'scroll', 'resize'] as const;
 
 /**
  * Runs dots → letters → hero cue. Any input, skip or hiding the tab finishes all of it at once;
@@ -35,7 +37,7 @@ export function playOpening(o: {
   let cue!: () => void;
   const heroCue = new Promise<void>((r) => (cue = r));
   const timers = new Set<number>();
-  const t0 = performance.now();
+  let t0 = performance.now();
   let dots: Dots | null = null;
   let raf = 0;
   let over = false;
@@ -82,14 +84,20 @@ export function playOpening(o: {
   document.addEventListener('visibilitychange', onHide);
 
   if (o.mode === 'full') {
-    dots = o.makeDots(() => {
+    const onLost = () => {
       if (over || !dots) return;
       const lettersStarted = performance.now() - t0 >= OPENING.nameAtMs;
       dropDots();
       if (lettersStarted) return;
       clearTimers();
       letters(0);
-    });
+    };
+    try {
+      dots = o.makeDots(onLost);
+    } catch (e) {
+      console.error(e); // the dots are a bonus: carry on with the letters
+    }
+    t0 = performance.now(); // building the dots takes a while on big screens; don't skip steps for it
   }
   if (dots) {
     root.add('intro-on');

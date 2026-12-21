@@ -11,6 +11,13 @@
   inset: 0 auto auto 0;
   width: 100%;
   color: var(--ink);
+  /* Until finished it holds guesses; the hidden copy is what gets copied. */
+  -webkit-user-select: none;
+  user-select: none;
+}
+.name-line.is-complete .name-layer {
+  -webkit-user-select: text;
+  user-select: text;
 }
 .name-letter {
   position: absolute;

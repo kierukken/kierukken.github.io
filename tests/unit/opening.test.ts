@@ -105,3 +105,24 @@ test.each(inputs)('%s finishes the whole opening at once', async (_n, fire) => {
   expect(t.name.complete).toHaveBeenCalledTimes(1);
   expect(t.name.play).not.toHaveBeenCalled();
 });
+test('dots that throw while being set up fall back to the letters', async () => {
+  vi.spyOn(console, 'error').mockImplementation(() => {});
+  const name = { letters: planLetters('Charlie Qiu', createRng(1)), play: vi.fn(() => Promise.resolve()), complete: vi.fn(), onSample: vi.fn() };
+  const o = playOpening({ mode: 'full', name, makeDots: () => { throw new Error('no canvas for you'); } });
+  let hero = false;
+  void o.heroCue.then(() => (hero = true));
+  expect(name.play).toHaveBeenCalledTimes(1);
+  await go(335);
+  expect(hero).toBe(true);
+});
+test('slow dot setup does not eat the start of the denoise', () => {
+  const draw = vi.fn();
+  const name = { letters: [], play: vi.fn(() => Promise.resolve()), complete: vi.fn(), onSample: vi.fn() };
+  const o = playOpening({
+    mode: 'full',
+    name,
+    makeDots: () => { vi.advanceTimersByTime(300); return { draw, resolveLetter: vi.fn(), destroy: vi.fn() }; },
+  });
+  expect(draw.mock.calls[0][0]).toBeLessThan(20);
+  o.finish();
+});

@@ -7,7 +7,7 @@ const heroFinal = (page: Page, timeout: number) =>
 const nameDone = (page: Page, timeout = 1000) => expect(page.locator('h1')).toHaveClass(/is-complete/, { timeout });
 
 test('the name still shows if the script never loads', async ({ page }) => {
-  await page.route('**/src/main.ts', (r) => r.abort());
+  await page.route(/\/src\/main\.ts/, (r) => r.abort());
   await page.goto('/', { waitUntil: 'commit' });
   await expect(page.locator('html')).toHaveClass(/opening-pending/);
   await expect(page.locator('html')).not.toHaveClass(/opening-pending/, { timeout: 4000 });
@@ -166,4 +166,85 @@ test('the noise fills the window to the top edge', async ({ page }) => {
     return n;
   }, png);
   expect(lit).toBeGreaterThan(200);
+});
+
+/** Counts intro canvases ever added, from the first moment of the page. */
+async function watchDots(page: Page): Promise<() => Promise<number>> {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __seen: number };
+    w.__seen = 0;
+    new MutationObserver(() => (w.__seen += document.querySelectorAll('.intro-canvas').length)).observe(document, {
+      childList: true,
+      subtree: true,
+    });
+  });
+  return () => page.evaluate(() => (window as unknown as { __seen: number }).__seen);
+}
+const delayFonts = (page: Page, ms: number) =>
+  page.route('**/*.woff2', async (route) => {
+    await new Promise((r) => setTimeout(r, ms));
+    await route.continue().catch(() => {});
+  });
+
+test('an older browser without roundRect still gets the dots', async ({ page }) => {
+  await page.addInitScript(() => {
+    delete (CanvasRenderingContext2D.prototype as unknown as Record<string, unknown>).roundRect;
+  });
+  await page.goto('/');
+  await expect(canvas(page)).toBeVisible();
+  await nameDone(page, 5000);
+});
+
+test('if the page script breaks, all the text is shown', async ({ page }) => {
+  await page.addInitScript(() => {
+    Range.prototype.getBoundingClientRect = () => {
+      throw new Error('broken');
+    };
+  });
+  await page.goto('/');
+  await nameDone(page, 4000);
+  await heroFinal(page, 1000);
+  await expect(page.locator('p[data-decode]').last()).toHaveClass(/is-final/);
+});
+
+test('a key pressed while fonts load skips the intro and the wait', async ({ page }) => {
+  const seen = await watchDots(page);
+  await delayFonts(page, 900);
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(page.locator('h1 .name-layer')).toBeAttached();
+  await page.keyboard.press('Shift');
+  await nameDone(page, 500);
+  await page.waitForTimeout(1200);
+  expect(await seen()).toBe(0);
+});
+
+test('a script arriving after the name came back does not take it away again', async ({ page }) => {
+  const seen = await watchDots(page);
+  await page.route(/\/src\/main\.ts/, async (route) => {
+    await new Promise((r) => setTimeout(r, 3400));
+    await route.continue();
+  });
+  await page.goto('/', { waitUntil: 'commit' });
+  await expect(page.locator('h1 .name-layer')).toBeAttached({ timeout: 6000 });
+  await nameDone(page, 300);
+  await heroFinal(page, 4000);
+  expect(await seen()).toBe(0);
+});
+
+test('fonts later than the wait skip the dots, which would be the wrong shape', async ({ page }) => {
+  const seen = await watchDots(page);
+  await delayFonts(page, 2000);
+  await page.goto('/', { waitUntil: 'commit' });
+  await nameDone(page, 5000);
+  expect(await seen()).toBe(0);
+});
+
+test('the name copies cleanly while it is being sampled', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('.name-letter').nth(3)).toBeAttached({ timeout: 5000 });
+  const text = await page.evaluate(() => {
+    getSelection()!.selectAllChildren(document.querySelector('h1')!);
+    return getSelection()!.toString().trim();
+  });
+  expect(text).toBe('Charlie Qiu');
 });

@@ -12,7 +12,11 @@
       // If the main script never takes over, the name comes back on its own.
       if (location.hash.length < 2 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
         document.documentElement.classList.add('opening-pending');
-        setTimeout(() => document.documentElement.classList.remove('opening-pending'), 3000);
+        setTimeout(() => {
+          const c = document.documentElement.classList;
+          // Still pending: the script is late, and must not take the name away again.
+          if (c.contains('opening-pending')) c.replace('opening-pending', 'opening-late');
+        }, 3000);
       }
     </script>
   </head>

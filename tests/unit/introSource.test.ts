@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { introLayout, letterOf, makeGrid, sampleTargets } from '../../site/src/intro/source.ts';
+import { introLayout, letterOf, makeGrid, sampleTargets, usableHeight } from '../../site/src/intro/source.ts';
 
 test('targets are the mean coverage of each cell', () => {
   const data = new Uint8ClampedArray(12 * 6 * 4); // left cell opaque, right cell half covered
@@ -23,4 +23,10 @@ test.each([[1440, 900, 555, 126], [390, 844, 260, 59], [844, 390, 380, 80], [320
     expect(l.name.y + nameH).toBeLessThanOrEqual(h);
     expect(l.portrait.x + l.portrait.width / 2).toBeCloseTo(w / 2);
     expect(l.name.x + nameW / 2).toBeCloseTo(w / 2);
+  });
+test.each([[667, 375, 330, 74], [390, 844, 260, 59], [1440, 900, 555, 126]])(
+  'the name clears the phone bars at %i×%i', (w, h, nameW, nameH) => {
+    const usable = usableHeight(w, h);
+    expect(usable).toBe(w < 820 ? h - 76 : h);
+    expect(introLayout(w, usable, nameW, nameH).name.y + nameH).toBeLessThanOrEqual(usable);
   });

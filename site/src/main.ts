@@ -8,7 +8,7 @@ import './styles/spec.css';
 import './styles/ui.css';
 import './styles/intro.css';
 import { gsap } from 'gsap';
-import { isSkipped, onSkip } from './core/skip.ts';
+import { isSkipped, onSkip, triggerSkip } from './core/skip.ts';
 import { prefersReducedMotion } from './core/motion.ts';
 import { initScroll } from './core/scroll.ts';
 import { DecodeParagraph } from './decode/paragraph.ts';
@@ -20,7 +20,7 @@ import { SpecLine } from './spec/specLine.ts';
 import { createDotField } from './intro/dotField.ts';
 import { introSeen, markIntroSeen, openingMode, type OpeningMode } from './intro/mode.ts';
 import { NameSampler } from './intro/nameSampler.ts';
-import { playOpening, type Dots } from './intro/opening.ts';
+import { GESTURES, playOpening, type Dots } from './intro/opening.ts';
 import { introImage, letterOf, makeGrid, sampleTargets } from './intro/source.ts';
 import { mountSkipButton } from './ui/skipButton.ts';
 
@@ -54,7 +54,8 @@ function startHero(lines: Spec[], cue: Promise<void>): void {
   void lines.filter(isHero).reduce((p, l) => p.then(() => (document.hidden ? l.line.complete() : l.line.play())), cue);
 }
 
-function currentMode(name: NameSampler): OpeningMode {
+function currentMode(name: NameSampler, hurried: boolean): OpeningMode {
+  if (hurried) return 'none';
   const r = name.el.getBoundingClientRect();
   return openingMode({
     reduced: prefersReducedMotion(),
@@ -100,13 +101,29 @@ function fontsReady(): Promise<unknown> {
   return Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, FONT_WAIT_MS))]);
 }
 
+/** Resolves on the first gesture, so an impatient visitor isn't kept waiting for fonts. */
+function firstGesture(onGesture: () => void): Promise<void> {
+  return new Promise((resolve) => {
+    const hit = () => {
+      for (const e of GESTURES) window.removeEventListener(e, hit);
+      onGesture();
+      resolve();
+    };
+    for (const e of GESTURES) window.addEventListener(e, hit, { passive: true });
+  });
+}
+
 async function init(): Promise<void> {
+  // No opening if the reader acts before it starts, or if this script came so late that the
+  // fallback in index.html has already shown the name.
+  let hurried = document.documentElement.classList.contains('opening-late');
+  const gesture = firstGesture(() => (hurried = true));
   // Build everything now (sizers reserve the final layout), so the text is never shown, hidden
   // and decoded again; only the animation waits for the webfonts.
   const specLines = buildSpecLines();
   const name = new NameSampler(document.querySelector<HTMLElement>('.hero h1')!, { seed: 11 });
   onSkip(() => name.complete());
-  if (currentMode(name) === 'none') name.complete(); // nothing to wait for
+  if (currentMode(name, hurried) === 'none') name.complete(); // nothing to wait for
   const paras = [...document.querySelectorAll<HTMLElement>('[data-decode]')].map(
     (el, i) => new DecodeParagraph(el, { seed: i + 1 }),
   );
@@ -123,10 +140,12 @@ async function init(): Promise<void> {
 
   // Wait (capped) for webfonts so nothing reflows mid-animation. Budget: hero text final
   // (data-text-final) within 6 s of a first load, 4.5 s after that, even with slow fonts.
-  if (!prefersReducedMotion() && !isSkipped()) await fontsReady();
+  if (!prefersReducedMotion() && !isSkipped()) await Promise.race([fontsReady(), gesture]);
   await shown();
   initScroll();
-  const mode = currentMode(name);
+  let mode = currentMode(name, hurried);
+  // Dots are cut from the real letterforms: with the fallback font they'd be the wrong shape and place.
+  if (mode === 'full' && !document.fonts?.check('900 16px "Playfair Variable"')) mode = 'name';
   if (mode === 'full') markIntroSeen();
   const { heroCue } = playOpening({ mode, name, makeDots: (onLost) => makeDots(name, onLost) });
   startHero(specLines, heroCue);
@@ -147,4 +166,9 @@ async function init(): Promise<void> {
   });
 }
 
-void init();
+init().catch((e) => {
+  // Whatever broke, never leave the reader with a blank page.
+  console.error(e);
+  document.documentElement.classList.remove('opening-pending', 'intro-on');
+  triggerSkip();
+});

@@ -71,7 +71,7 @@ export function drawPortrait(ctx: CanvasRenderingContext2D, x: number, y: number
   line(0.5, 1.6, () => { ctx.moveTo(47, 66); ctx.quadraticCurveTo(50, 67.8, 53, 66); });
   line(0.2, 1.8, () => { ctx.moveTo(43.5, 73.5); ctx.quadraticCurveTo(50, 76.6, 56.5, 73.5); });
   // Square glasses
-  for (const gx of [31, 52.5]) line(0, 2.4, () => ctx.roundRect(gx, 49, 16.5, 12.5, 2));
+  for (const gx of [31, 52.5]) line(0, 2.4, () => ctx.rect(gx, 49, 16.5, 12.5));
   line(0, 2.2, () => { ctx.moveTo(47.5, 53); ctx.lineTo(52.5, 53); });
   line(0, 2, () => { ctx.moveTo(31, 52); ctx.lineTo(26.5, 51.5); });
   line(0, 2, () => { ctx.moveTo(69, 52); ctx.lineTo(73.5, 51.5); });

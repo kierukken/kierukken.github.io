@@ -43,6 +43,11 @@ export function letterOf(grid: Grid, boxes: Box[]): Float32Array {
   return out;
 }
 
+/** Height not covered by the phone's bottom bars (28 px strip + 48 px buttons, see ui.css). */
+export function usableHeight(w: number, h: number): number {
+  return w < 820 ? h - 76 : h;
+}
+
 /** Portrait centred on screen with the name centred beneath it. */
 export function introLayout(w: number, h: number, nameW: number, nameH: number) {
   const margin = h * 0.06;
@@ -84,7 +89,7 @@ export function introImage(
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
 
-  const at = introLayout(w, h, nameW, nameH);
+  const at = introLayout(w, usableHeight(w, h), nameW, nameH);
   drawPortrait(ctx, at.portrait.x, at.portrait.y, at.portrait.width);
 
   const shift = { x: left - at.name.x, y: top - at.name.y };
