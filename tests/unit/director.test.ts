@@ -34,6 +34,8 @@ test('rule 5: rewound restarts fast', () => {
 test('rule 6: done rewinds only when scrolling back up above the viewport', () => {
   expect(decideAction('done', g(1000, 1200, -300))).toBe('rewind');
   expect(decideAction('done', g(1000, 1200, 300))).toBe('none');
+  expect(decideAction('done', g(1000, 1200, -30))).toBe('none');
+  expect(decideAction('done', g(1000, 1200, -200))).toBe('rewind');
   expect(decideAction('done', g(800, 1000, -300))).toBe('none');
 });
 

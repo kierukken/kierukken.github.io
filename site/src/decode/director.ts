@@ -6,6 +6,9 @@ import type { DecodeParagraph, ParaState } from './paragraph.ts';
 export type Geo = { top: number; bottom: number; vh: number; velocity: number };
 export type Action = 'start-full' | 'start-fast' | 'hurry' | 'complete' | 'rewind' | 'none';
 
+/** Dead-band (px/s): upward drift slower than this never rewinds. */
+export const REWIND_VELOCITY = -60;
+
 /** Pure scroll rules; first match wins. */
 export function decideAction(state: ParaState, g: Geo): Action {
   if ((state === 'idle' || state === 'rewound' || state === 'generating') && g.bottom < 0) {
@@ -15,7 +18,7 @@ export function decideAction(state: ParaState, g: Geo): Action {
   if (state === 'generating' && g.top < g.vh * 0.5) return 'hurry';
   if (state === 'idle' && g.top < g.vh * (4 / 3)) return 'start-full';
   if (state === 'rewound' && g.top < g.vh * (4 / 3)) return 'start-fast';
-  if (state === 'done' && g.top > g.vh && g.velocity < 0) return 'rewind';
+  if (state === 'done' && g.top > g.vh && g.velocity < REWIND_VELOCITY) return 'rewind';
   return 'none';
 }
 
