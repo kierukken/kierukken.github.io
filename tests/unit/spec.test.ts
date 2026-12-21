@@ -40,7 +40,11 @@ test('hero fits the first-screen budget', () => {
 });
 test('hero lines carry the story corrections', () => {
   const t = buildTimeline(SCRIPTS['hero-1']);
-  expect(t.some((e) => e.kind === 'reject' && e.text?.trim() === 'web')).toBe(true);
+  // Final review #11: before the correction the line reads "Charlie is a web", struck and replaced by "an ML".
+  const before = t.filter((e) => e.kind === 'draft' && e.pass === 0).map((e) => e.text).join('');
+  expect(before).toBe('Charlie is a web');
+  expect(t.find((e) => e.kind === 'reject' && e.pass === 0)?.text).toBe(' a web');
+  expect(SCRIPTS['hero-1'].passes[0].correction).toBe(' an ML');
   expect(SCRIPTS['hero-1'].final).toBe('Charlie is an ML engineer.');
   expect(SCRIPTS['hero-2'].final).toBe('Speaks English · 中文 (intermediate).');
   expect(buildTimeline(SCRIPTS['hero-2']).some((e) => e.kind === 'reject' && e.text === '.')).toBe(true);
@@ -175,7 +179,7 @@ test('hero lines keep the corrected token marked, headings do not need it', () =
   const el = mk('<p>Charlie is an ML engineer.</p>');
   const l = new SpecLine(el, SCRIPTS['hero-1']);
   l.complete();
-  expect(el.querySelector('.is-corrected')!.textContent).toBe(' ML');
+  expect(el.querySelector('.is-corrected')!.textContent).toBe(' an ML');
 });
 test('SpecLine.state: idle → generating → done', () => {
   const el = mk('<h2>About</h2>');

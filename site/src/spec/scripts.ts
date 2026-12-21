@@ -7,9 +7,10 @@ export const SCRIPTS: Record<string, SpecScript> = {
     final: 'Charlie is an ML engineer.',
     passes: [
       {
-        drafts: ['Charlie', ' is', ' an', ' web'],
-        accept: 3,
-        correction: ' ML',
+        // Reads "Charlie is a web" before the verifier strikes "a web" and writes "an ML".
+        drafts: ['Charlie', ' is', ' a web'],
+        accept: 2,
+        correction: ' an ML',
         ghosts: [[' developer'], [' designer'], [' dev']],
         story: true,
       },
