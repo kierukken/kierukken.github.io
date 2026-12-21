@@ -149,14 +149,15 @@ test('the noise fills the window to the top edge', async ({ page }) => {
   await page.goto('/');
   await expect(canvas(page)).toBeVisible();
   await page.waitForTimeout(150);
-  const png = (await page.screenshot({ clip: { x: 0, y: 0, width: 390, height: 20 } })).toString('base64');
+  // The whole window: a clipped screenshot is composited differently and hides the bug.
+  const png = (await page.screenshot()).toString('base64');
   const lit = await page.evaluate(async (data) => {
     const img = new Image();
     img.src = `data:image/png;base64,${data}`;
     await img.decode();
     const c = document.createElement('canvas');
-    c.width = img.width;
-    c.height = img.height;
+    c.width = 390;
+    c.height = 20;
     const ctx = c.getContext('2d')!;
     ctx.drawImage(img, 0, 0);
     const d = ctx.getImageData(0, 0, c.width, c.height).data;
