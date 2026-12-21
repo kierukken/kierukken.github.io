@@ -1,0 +1,91 @@
+.sr-text {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
+.decode-layer {
+  --box-draw: 260ms;
+  --rej-fade: 250ms;
+  --rej-collapse: 350ms;
+}
+
+.tok {
+  white-space: pre-wrap;
+  animation: tok-in 220ms ease-out both;
+}
+.tok-w {
+  position: relative;
+  display: inline-block;
+  white-space: pre;
+}
+.tok-box {
+  position: absolute;
+  inset: -1px -2px;
+  width: calc(100% + 4px);
+  height: calc(100% + 2px);
+  overflow: visible;
+  pointer-events: none;
+  transition: opacity 300ms ease-out;
+}
+.tok-box rect {
+  fill: none;
+  stroke: var(--faint, #2e2e2c);
+  stroke-width: 1px;
+  vector-effect: non-scaling-stroke;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  animation: tok-draw var(--box-draw) ease-out forwards;
+}
+.tok.is-current .tok-box rect {
+  stroke: var(--accent, #ffb000);
+}
+.tok.is-done .tok-box rect {
+  stroke: var(--dim, #8a8a86);
+}
+.tok.is-gone .tok-box {
+  opacity: 0;
+}
+
+.tok-rej {
+  display: inline-block;
+  max-width: 20em;
+  overflow: hidden;
+  white-space: pre;
+  vertical-align: bottom;
+  color: var(--pencil, #6c6c69);
+  text-decoration: line-through;
+  text-decoration-color: transparent;
+  animation: tok-in 160ms ease-out both;
+  transition: opacity var(--rej-fade) ease-out, max-width var(--rej-collapse) ease-in,
+    text-decoration-color 120ms linear;
+}
+.tok-rej.is-struck {
+  text-decoration-color: var(--pencil, #6c6c69);
+}
+.tok-rej.is-out {
+  opacity: 0;
+}
+.tok-rej.is-shut {
+  max-width: 0;
+}
+
+@keyframes tok-in {
+  from { opacity: 0; filter: blur(4px); }
+  to { opacity: 1; filter: blur(0); }
+}
+@keyframes tok-draw {
+  to { stroke-dashoffset: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tok, .tok-rej { animation: none; }
+  .tok-box rect { animation: none; stroke-dashoffset: 0; }
+}
