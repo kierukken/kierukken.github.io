@@ -102,3 +102,59 @@ test('falls back to splitting normalized text without data-tokens', () => {
   expect(p.tokens.join('')).toBe('hello brave new world');
   expect(el.querySelector('.sr-text')!.textContent).toBe('hello brave new world');
 });
+
+function seedRejectedBeforeLast(toks: string[]): number {
+  for (let s = 0; s < 5000; s++) {
+    const ps = planPasses(toks.length, createRng(s), 'full');
+    if (ps.length >= 2 && ps[ps.length - 2].rejected) return s;
+  }
+  throw new Error('no seed');
+}
+const LONG = Array.from({ length: 24 }, (_, i) => (i === 0 ? 'word' : ` word${i}`));
+
+test('text is exact at the moment generate() resolves (second-to-last pass rejected)', async () => {
+  const p = new DecodeParagraph(make(LONG), { seed: seedRejectedBeforeLast(LONG) });
+  let exactAtResolve: string | null = null;
+  let rejAtResolve = -1;
+  const d = p.generate('full').then(() => {
+    exactAtResolve = layer(p.el).textContent;
+    rejAtResolve = p.el.querySelectorAll('.tok-rej').length;
+  });
+  await vi.runAllTimersAsync(); await d;
+  expect(exactAtResolve).toBe(LONG.join(''));
+  expect(rejAtResolve).toBe(0);
+  expect(p.state).toBe('done');
+});
+test('state is not done while a struck draft lingers', async () => {
+  const p = new DecodeParagraph(make(LONG), { seed: seedRejectedBeforeLast(LONG) });
+  p.generate('full');
+  while (p.state === 'generating' && !p.el.querySelector('.tok-rej.is-struck')) await vi.advanceTimersToNextTimerAsync();
+  while (p.el.querySelector('.tok-rej')) {
+    expect(p.state).toBe('generating');
+    await vi.advanceTimersToNextTimerAsync();
+  }
+  await vi.advanceTimersByTimeAsync(0);
+});
+test('hurry() mid-rejection: exact text when generate() resolves', async () => {
+  const p = new DecodeParagraph(make(LONG), { seed: seedRejectedBeforeLast(LONG) });
+  let at: string | null = null;
+  const d = p.generate('full').then(() => { at = layer(p.el).textContent; });
+  while (!p.el.querySelector('.tok-rej')) await vi.advanceTimersToNextTimerAsync();
+  p.hurry();
+  await vi.runAllTimersAsync(); await d;
+  expect(at).toBe(LONG.join(''));
+  expect(p.el.querySelectorAll('.tok-rej')).toHaveLength(0);
+});
+test('complete() renders instantly (no blur-in)', () => {
+  const p = new DecodeParagraph(make(TOKS));
+  p.complete();
+  const toks = p.el.querySelectorAll('.tok');
+  expect(toks).toHaveLength(TOKS.length);
+  expect([...toks].every((t) => t.classList.contains('is-instant'))).toBe(true);
+});
+test('css: decode layer is not selectable, sr-text is (jsdom cannot compute; checks source)', async () => {
+  const { readFileSync } = await import('node:fs');
+  const css = readFileSync('site/src/styles/decode.css', 'utf8');
+  expect(css).toMatch(/\.decode-layer\s*\{[^}]*user-select:\s*none/);
+  expect(css).toMatch(/\.sr-text\s*\{[^}]*user-select:\s*text/);
+});

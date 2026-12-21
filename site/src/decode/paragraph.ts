@@ -54,6 +54,8 @@ export class DecodeParagraph {
   private mode: DecodeMode = 'full';
   private resolveGen: (() => void) | null = null;
   private runId = 0;
+  private rejLive = new Set<HTMLElement>();
+  private finishing = false;
 
   constructor(el: HTMLElement, opts: { seed?: number; pool?: string[] } = {}) {
     this.el = el;
@@ -95,6 +97,7 @@ export class DecodeParagraph {
     this.finishPending();
     this.clearLayer();
     this.runId++;
+    this.finishing = false;
     this._state = 'generating';
     this.mode = mode;
     const rng = createRng(this.seed);
@@ -110,8 +113,8 @@ export class DecodeParagraph {
       const next = () => {
         if (run !== this.runId) return;
         if (cursor >= this.tokens.length) {
-          this._state = 'done';
-          this.finishPending();
+          this.finishing = true;
+          this.maybeFinish();
           return;
         }
         let pass: Pass;
@@ -152,7 +155,7 @@ export class DecodeParagraph {
     this.clearLayer();
     this.tokens.forEach((_, i) => {
       const t = this.makeTok(i);
-      t.classList.add('is-done', 'is-gone');
+      t.classList.add('is-done', 'is-gone', 'is-instant');
       this.layer.append(t);
       this.tokEls[i] = t;
     });
@@ -181,6 +184,16 @@ export class DecodeParagraph {
     this.reveals.clear();
     for (const id of this.cosmetic) clearTimeout(id);
     this.cosmetic.clear();
+    this.rejLive.clear();
+    this.finishing = false;
+  }
+
+  /** Done only once every struck draft has left the DOM. */
+  private maybeFinish(): void {
+    if (!this.finishing || this.rejLive.size > 0) return;
+    this.finishing = false;
+    this._state = 'done';
+    this.finishPending();
   }
 
   private clearLayer(): void {
@@ -251,10 +264,15 @@ export class DecodeParagraph {
     rej.className = 'tok-rej';
     rej.textContent = lead + word;
     this.layer.append(rej);
+    this.rejLive.add(rej);
     this.after(STRIKE_DELAY_MS, () => rej.classList.add('is-struck'));
     this.after(T.rejectHoldMs, () => rej.classList.add('is-out'));
     this.after(T.rejectHoldMs + T.rejectFadeMs, () => rej.classList.add('is-shut'));
-    this.after(T.rejectHoldMs + T.rejectCollapseMs, () => rej.remove());
+    this.after(T.rejectHoldMs + T.rejectCollapseMs, () => {
+      rej.remove();
+      this.rejLive.delete(rej);
+      this.maybeFinish();
+    });
   }
 
   private runPass(pass: Pass, mode: DecodeMode, rng: () => number): void {
