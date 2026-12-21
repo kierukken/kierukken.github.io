@@ -155,3 +155,18 @@
 .spec-line.is-complete .spec-hud {
   transition: none;
 }
+
+/* Finished: the layer shows exactly the final text, so it takes selection and copy instead of the
+   hidden copy; the readout's values are no longer live, so they leave the accent. */
+.spec-line.is-complete .spec-layer {
+  -webkit-user-select: text;
+  user-select: text;
+  pointer-events: auto;
+}
+.spec-line.is-complete .sr-text {
+  -webkit-user-select: none;
+  user-select: none;
+}
+.spec-line.is-complete .spec-hud .hud-v {
+  color: var(--dim, #8a8a86);
+}

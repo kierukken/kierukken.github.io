@@ -116,13 +116,13 @@ export class DecodeParagraph {
     this.clearLayer();
     this.runId++;
     this.finishing = false;
-    this._state = 'generating';
+    this.setState('generating');
     this.mode = mode;
     const rng = createRng(this.seed);
     // A struck draft sits before its winner; only reject where that falls between words.
     const passes = planPasses(this.tokens.length, rng, mode, 4, (i) => /^\s/.test(this.tokens[i]));
     if (passes.length === 0) {
-      this._state = 'done';
+      this.setState('done');
       return Promise.resolve();
     }
     return new Promise<void>((resolve) => {
@@ -178,7 +178,7 @@ export class DecodeParagraph {
       this.layer.append(t);
       this.tokEls[i] = t;
     });
-    this._state = 'done';
+    this.setState('done');
     this.finishPending();
   }
 
@@ -186,11 +186,17 @@ export class DecodeParagraph {
     this.cancelTimers();
     this.runId++;
     this.clearLayer();
-    this._state = 'rewound';
+    this.setState('rewound');
     this.finishPending();
   }
 
   // ---- internals -------------------------------------------------------
+
+  /** `is-final`: the layer shows exactly the source text, so it (not the hidden copy) takes selection. */
+  private setState(s: ParaState): void {
+    this._state = s;
+    this.el.classList.toggle('is-final', s === 'done');
+  }
 
   private finishPending(): void {
     const r = this.resolveGen;
@@ -211,7 +217,7 @@ export class DecodeParagraph {
   private maybeFinish(): void {
     if (!this.finishing || this.rejLive.size > 0) return;
     this.finishing = false;
-    this._state = 'done';
+    this.setState('done');
     this.finishPending();
   }
 

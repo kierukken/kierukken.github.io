@@ -128,3 +128,31 @@ test('the About heading has text whenever its first paragraph has tokens (no scr
   await page.waitForTimeout(1500);
   expect(await page.evaluate(() => (window as unknown as { __headingLate: number }).__headingLate)).toBe(0);
 });
+
+// Final review #2: finished text can be selected with the mouse; Ctrl+A copies each paragraph once.
+test('drag-selecting a finished paragraph selects its text; select-all has each paragraph once', async ({ page }) => {
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Skip to output' }).click();
+  const para = page.locator('#about p[data-decode]').first();
+  await para.scrollIntoViewIfNeeded();
+  const src = (await para.locator('.sr-text').textContent())!;
+  const toks = para.locator('.decode-layer .tok-w');
+  const a = (await toks.nth(2).boundingBox())!;
+  const b = (await toks.nth(9).boundingBox())!;
+  await page.mouse.move(a.x + 2, a.y + a.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width - 2, b.y + b.height / 2, { steps: 8 });
+  await page.mouse.up();
+  const sel = await page.evaluate(() => window.getSelection()!.toString());
+  expect(sel.trim().length).toBeGreaterThan(10);
+  expect(src).toContain(sel.trim());
+
+  await page.keyboard.press('ControlOrMeta+a');
+  const all = await page.evaluate(() => window.getSelection()!.toString().replace(/\s+/g, ' '));
+  for (const p of await page.locator('p[data-decode]').all()) {
+    const text = (await p.locator('.sr-text').textContent())!;
+    expect(all.split(text).length - 1).toBe(1);
+  }
+  for (const text of ['Charlie is an ML engineer.', 'Selected projects'])
+    expect(all.split(text).length - 1).toBe(1);
+});

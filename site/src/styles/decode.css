@@ -22,6 +22,17 @@
   --rej-collapse: 350ms;
 }
 
+/* Finished: the layer is exactly the source text, so mouse selection and copy use it and the
+   visually hidden copy steps aside (otherwise Ctrl+A would copy the paragraph twice). */
+.decode-para.is-final .decode-layer {
+  -webkit-user-select: text;
+  user-select: text;
+}
+.decode-para.is-final .sr-text {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
 .tok {
   white-space: pre-wrap;
   animation: tok-in 220ms ease-out both;

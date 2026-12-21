@@ -217,3 +217,27 @@ test('across seeds, a struck draft only ever precedes a word-initial token (lead
   }
   expect(rejections).toBeGreaterThan(0);
 });
+
+// Final review #2: finished text is selectable where it is seen; the hidden copy steps aside.
+test('is-final marks a finished paragraph and is dropped while generating or rewound', async () => {
+  const p = new DecodeParagraph(make(TOKS), { seed: 7 });
+  const fin = () => p.el.classList.contains('is-final');
+  expect(fin()).toBe(false);
+  const d = p.generate('full');
+  expect(fin()).toBe(false);
+  await vi.runAllTimersAsync(); await d;
+  expect(fin()).toBe(true);
+  p.rewind();
+  expect(fin()).toBe(false);
+  const f = p.generate('fast');
+  expect(fin()).toBe(false);
+  await vi.runAllTimersAsync(); await f;
+  expect(fin()).toBe(true);
+  p.rewind();
+  p.complete();
+  expect(fin()).toBe(true);
+});
+test('css: a finished layer is selectable and its sr-text is not (no double copy)', () => {
+  expect(decodeCss).toMatch(/\.decode-para\.is-final\s+\.decode-layer\s*\{[^}]*user-select:\s*text/);
+  expect(decodeCss).toMatch(/\.decode-para\.is-final\s+\.sr-text\s*\{[^}]*user-select:\s*none/);
+});

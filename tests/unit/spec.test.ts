@@ -4,6 +4,7 @@ import { scriptOutput } from '../../site/src/spec/script.ts';
 import { buildTimeline, timelineDuration, TL } from '../../site/src/spec/timeline.ts';
 import { formatSpecHud } from '../../site/src/spec/hud.ts';
 import { SpecLine } from '../../site/src/spec/specLine.ts';
+import specCss from '../../site/src/styles/spec.css?raw';
 import { resetSkipForTests, triggerSkip } from '../../site/src/core/skip.ts';
 
 function mk(html: string): HTMLElement {
@@ -184,4 +185,10 @@ test('SpecLine.state: idle → generating → done', () => {
   expect(l.state).toBe('generating');
   l.complete();
   expect(l.state).toBe('done');
+});
+test('css: a completed spec line is selectable where it is seen; its HUD values go dim', () => {
+  expect(specCss).toMatch(/\.spec-line\.is-complete\s+\.spec-layer\s*\{[^}]*user-select:\s*text[^}]*pointer-events:\s*auto/);
+  expect(specCss).toMatch(/\.spec-line\.is-complete\s+\.sr-text\s*\{[^}]*user-select:\s*none/);
+  // Final review #7: accent is for active HUD values only.
+  expect(specCss).toMatch(/\.spec-line\.is-complete\s+\.spec-hud\s+\.hud-v\s*\{[^}]*color:\s*var\(--dim/);
 });
