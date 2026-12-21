@@ -8,6 +8,10 @@ export type Action = 'start-full' | 'start-fast' | 'hurry' | 'complete' | 'rewin
 
 /** Dead-band (px/s): upward drift slower than this never rewinds. */
 export const REWIND_VELOCITY = -60;
+/** A paragraph starts (and regenerates) once its top is within this many viewports. */
+export const START_LINE = 4 / 3;
+/** Hysteresis: rewind only this far (in viewports) below the start line, so the two never alternate. */
+export const REWIND_MARGIN = 0.1;
 
 /** Pure scroll rules; first match wins. */
 export function decideAction(state: ParaState, g: Geo): Action {
@@ -16,9 +20,12 @@ export function decideAction(state: ParaState, g: Geo): Action {
   }
   if (state === 'generating' && Math.abs(g.velocity) > 3000) return 'complete';
   if (state === 'generating' && g.top < g.vh * 0.5) return 'hurry';
-  if (state === 'idle' && g.top < g.vh * (4 / 3)) return 'start-full';
-  if (state === 'rewound' && g.top < g.vh * (4 / 3)) return 'start-fast';
-  if (state === 'done' && g.top > g.vh && g.velocity < REWIND_VELOCITY) return 'rewind';
+  if (state === 'idle' && g.top < g.vh * START_LINE) return 'start-full';
+  // Regenerate only when not scrolling up: the reader is coming back down to it.
+  if (state === 'rewound' && g.top < g.vh * START_LINE && g.velocity >= 0) return 'start-fast';
+  if (state === 'done' && g.top > g.vh * (START_LINE + REWIND_MARGIN) && g.velocity < REWIND_VELOCITY) {
+    return 'rewind';
+  }
   return 'none';
 }
 

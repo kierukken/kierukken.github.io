@@ -29,14 +29,25 @@ test('rule 4: idle starts full within 4/3 viewport', () => {
 });
 test('rule 5: rewound restarts fast', () => {
   expect(decideAction('rewound', g(800, 1000))).toBe('start-fast');
+  expect(decideAction('rewound', g(800, 1000, -300))).toBe('none');
   expect(decideAction('rewound', g(1250, 1450))).toBe('none');
 });
-test('rule 6: done rewinds only when scrolling back up above the viewport', () => {
-  expect(decideAction('done', g(1000, 1200, -300))).toBe('rewind');
-  expect(decideAction('done', g(1000, 1200, 300))).toBe('none');
-  expect(decideAction('done', g(1000, 1200, -30))).toBe('none');
-  expect(decideAction('done', g(1000, 1200, -200))).toBe('rewind');
+test('rule 6: done rewinds only when scrolling back up, beyond the start line plus a margin', () => {
+  // start line 4/3·900 = 1200; rewind margin 0.1·900 → rewind only below 1290
+  expect(decideAction('done', g(1300, 1500, -300))).toBe('rewind');
+  expect(decideAction('done', g(1300, 1500, 300))).toBe('none');
+  expect(decideAction('done', g(1300, 1500, -30))).toBe('none');
+  expect(decideAction('done', g(1300, 1500, -200))).toBe('rewind');
   expect(decideAction('done', g(800, 1000, -300))).toBe('none');
+});
+test('final review #4: no rewind/regenerate thrash while scrolling slowly up through vh..4/3·vh', () => {
+  for (const top of [905, 1000, 1100, 1199, 1250, 1289]) {
+    expect(decideAction('done', g(top, top + 200, -200))).toBe('none');
+    if (top < 1200) expect(decideAction('rewound', g(top, top + 200, -200))).toBe('none');
+  }
+  // regenerate once the reader stops or heads back down
+  expect(decideAction('rewound', g(1100, 1300, 0))).toBe('start-fast');
+  expect(decideAction('rewound', g(1100, 1300, 300))).toBe('start-fast');
 });
 
 function fake(top: number, state: ParaState = 'idle') {
