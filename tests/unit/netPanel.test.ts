@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { NetPanel } from '../../site/src/net/netPanel.ts';
 import type { DecodeParagraph, PassEvent } from '../../site/src/decode/paragraph.ts';
-import { resetSkipForTests } from '../../site/src/core/skip.ts';
+import { resetSkipForTests, triggerSkip } from '../../site/src/core/skip.ts';
 
 beforeEach(() => {
   resetSkipForTests();
@@ -19,7 +19,7 @@ const para = (state: string) => ({ state }) as unknown as DecodeParagraph;
 const ev = (p: DecodeParagraph, last: number, count = 4): PassEvent => ({
   mode: 'full',
   para: p,
-  indices: [],
+  indices: Array.from({ length: count }, (_, j) => last - count + 1 + j),
   last,
   count,
   k: 4,
@@ -44,5 +44,46 @@ test('follows one paragraph at a time: pulses from another are ignored while it 
   expect(hud()).toBe('pass 2 · tokens 8 · accepted 4/4 · layer 0');
   (a as { state: string }).state = 'done';
   panel.pulse(ev(b, 11, 3));
-  expect(hud()).toBe('pass 1 · tokens 12 · accepted 3/4 · layer 0');
+  // b's own count: its two passes (tokens 0–3, 9–11), not a restart at 1
+  expect(hud()).toBe('pass 2 · tokens 12 · accepted 3/4 · layer 0');
+});
+
+// Final review #6 (R2): passes counted per paragraph for every pulse, so pass and tokens agree.
+test('pulses interleaved from two paragraphs: the HUD pass count matches the shown tokens', () => {
+  const panel = new NetPanel(document.querySelector('.net-panel')!, { seed: 7 });
+  const a = para('generating');
+  const b = para('generating');
+  for (let i = 0; i < 5; i++) {
+    panel.pulse(ev(a, i * 4 + 3));
+    panel.pulse(ev(b, i * 4 + 3));
+    expect(hud()).toBe(`pass ${i + 1} · tokens ${i * 4 + 4} · accepted 4/4 · layer 0`);
+  }
+  (a as { state: string }).state = 'done';
+  panel.pulse(ev(b, 23));
+  expect(hud()).toBe('pass 6 · tokens 24 · accepted 4/4 · layer 0');
+  // a regeneration (indices start at 0 again) restarts that paragraph's count
+  (b as { state: string }).state = 'done';
+  (a as { state: string }).state = 'generating';
+  panel.pulse(ev(a, 3));
+  expect(hud()).toBe('pass 1 · tokens 4 · accepted 4/4 · layer 0');
+});
+
+// Final review #5: rAF timestamps can precede the performance.now() taken at pulse time.
+test('a frame stamped before the pulse never shows "layer undefined"', () => {
+  let tick: ((t: number) => void) | null = null;
+  vi.stubGlobal('requestAnimationFrame', (cb: (t: number) => void) => { tick = cb; return 1; });
+  const panel = new NetPanel(document.querySelector('.net-panel')!, { seed: 7 });
+  panel.pulse(ev(para('generating'), 3));
+  tick!(performance.now() - 50);
+  expect(hud()).not.toMatch(/undefined/);
+  expect(hud()).toBe('pass 1 · tokens 4 · accepted 4/4 · layer 0');
+});
+
+// Final review #12: no "pass 0 · tokens 0" before anything has run (skip at load, reduced motion).
+test('before the first pulse the HUD shows a neutral idle label, also after skip', () => {
+  const panel = new NetPanel(document.querySelector('.net-panel')!, { seed: 7 });
+  expect(hud()).toBe('forward pass · idle');
+  triggerSkip();
+  expect(hud()).toBe('forward pass · idle');
+  panel.destroy();
 });

@@ -31,6 +31,9 @@ export class NetPanel {
   private acts: number[][] = [];
   private cands: Candidate[] = [];
   private passes = 0;
+  /** Passes per paragraph, counted for every pulse (shown or not), so pass and tokens always agree. */
+  private passCount = new WeakMap<DecodeParagraph, number>();
+  private pulsed = false;
   private tokens = 0;
   private accepted = 0;
   private stage = 0;
@@ -91,13 +94,13 @@ export class NetPanel {
   }
 
   pulse(e: PassEvent): void {
-    // Several paragraphs can generate at once; follow one so the HUD's counts stay coherent.
+    const n = (e.indices[0] === 0 ? 0 : (this.passCount.get(e.para) ?? 0)) + 1;
+    this.passCount.set(e.para, n);
+    // Several paragraphs can generate at once; show one so the HUD's counts stay coherent.
     if (this.lastPara && e.para !== this.lastPara && this.lastPara.state === 'generating') return;
-    if (e.para !== this.lastPara) {
-      this.lastPara = e.para;
-      this.passes = 0;
-    }
-    this.passes += 1;
+    this.lastPara = e.para;
+    this.pulsed = true;
+    this.passes = n;
     this.tokens = e.last + 1;
     this.accepted = e.count;
     this.cands = e.candidates;
@@ -141,7 +144,8 @@ export class NetPanel {
   private startLoop(): void {
     if (this.raf) return;
     const tick = (now: number) => {
-      const p = Math.min(1, (now - this.t0) / PULSE_MS);
+      // rAF's timestamp can precede the performance.now() taken in pulse(): clamp to [0, 1].
+      const p = Math.max(0, Math.min(1, (now - this.t0) / PULSE_MS));
       const s = Math.min(3, Math.floor(p * 4));
       if (s !== this.stage) {
         this.stage = s;
@@ -163,6 +167,10 @@ export class NetPanel {
   }
 
   private renderHud(): void {
+    if (!this.pulsed) {
+      this.hud.textContent = 'forward pass · idle';
+      return;
+    }
     this.hud.textContent = `pass ${this.passes} · tokens ${this.tokens} · accepted ${this.accepted}/4 · layer ${STAGES[this.stage]}`;
   }
 
