@@ -1,0 +1,38 @@
+.net-panel { width: 360px; }
+.net-canvas { display: block; }
+.net-hud {
+  margin-top: 8px;
+  font-size: 11px;
+  line-height: 1.4;
+  color: var(--dim);
+  font-variant-numeric: tabular-nums;
+}
+.net-strip { display: none; }
+
+@media (max-width: 819px) {
+  .rail { display: none; }
+  .net-strip {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    height: 28px;
+    padding: 0 16px;
+    background: var(--bg);
+    border-top: 1px solid var(--faint);
+    font-size: 11px;
+    color: var(--dim);
+    z-index: 10;
+  }
+  .net-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    border: 1px solid var(--pencil);
+  }
+  .net-dot.on { background: var(--acc); border-color: var(--acc); }
+  .net-strip-tok { margin-left: 8px; color: var(--acc); }
+}
