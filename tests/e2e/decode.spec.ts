@@ -133,6 +133,22 @@ test('the About heading has text whenever its first paragraph has tokens (no scr
 test('drag-selecting a finished paragraph selects its text; select-all has each paragraph once', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Skip to output' }).click();
+  const dragSpec = async (id: string, final: string) => {
+    const line = page.locator(`[data-spec="${id}"]`);
+    await line.scrollIntoViewIfNeeded();
+    const toks = line.locator('.spec-layer .spec-tok');
+    const a = (await toks.first().boundingBox())!;
+    const b = (await toks.last().boundingBox())!;
+    await page.mouse.move(a.x + 2, a.y + a.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(b.x + b.width - 2, b.y + b.height / 2, { steps: 8 });
+    await page.mouse.up();
+    const sel = (await page.evaluate(() => window.getSelection()!.toString())).trim();
+    expect(sel.length).toBeGreaterThan(3);
+    expect(final).toContain(sel);
+  };
+  await dragSpec('hero-1', 'Charlie is an ML engineer.');
+  await dragSpec('projects', 'Selected projects');
   const para = page.locator('#about p[data-decode]').first();
   await para.scrollIntoViewIfNeeded();
   const src = (await para.locator('.sr-text').textContent())!;
