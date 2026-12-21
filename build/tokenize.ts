@@ -16,5 +16,11 @@ export function tokenizeText(text: string): string[] {
     out.push(cur);
     start = i + 1;
   }
+  if (start < ids.length) out.push(e.decode(ids.slice(start)));
+  if (out.join('') !== text) {
+    throw new Error(
+      'tokenizeText: tokens do not round-trip to the source text (lone surrogate or U+FFFD in a data-decode paragraph?)',
+    );
+  }
   return out;
 }

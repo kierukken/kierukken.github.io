@@ -33,3 +33,18 @@ test('quotes and apostrophes survive attribute escaping', () => {
 test('build fails loudly on markup inside a decode paragraph', () => {
   expect(() => transformHtml('<p data-decode>see <a href="#">this</a></p>')).toThrow(/plain text only/);
 });
+test('multi-byte characters split by BPE round-trip exactly', () => {
+  const t = 'Nice 👍🏽 work 🙂 中文 é';
+  expect(tokenizeText(t).join('')).toBe(t);
+});
+test('literal U+FFFD never yields a lossy result', () => {
+  const t = 'bad \uFFFD char then a long tail of text';
+  let toks: string[] | undefined;
+  try { toks = tokenizeText(t); } catch { /* throwing is acceptable */ }
+  if (toks) expect(toks.join('')).toBe(t);
+});
+test('whitespace is normalized before tokenizing', () => {
+  const out = transformHtml('<p data-decode>\n    I build\n    models.\n  </p>');
+  const tokens = JSON.parse(parse(out).querySelector('p')!.getAttribute('data-tokens')!);
+  expect(tokens.join('')).toBe('I build models.');
+});

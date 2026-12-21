@@ -9,7 +9,7 @@ export function transformHtml(html: string): string {
     if (el.childNodes.some(n => n.nodeType === 1)) {
       throw new Error('data-decode paragraphs must be plain text only');
     }
-    el.setAttribute('data-tokens', JSON.stringify(tokenizeText(el.text)));
+    el.setAttribute('data-tokens', JSON.stringify(tokenizeText(el.text.replace(/\s+/g, ' ').trim())));
   }
   return root.toString();
 }
