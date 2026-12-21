@@ -1,0 +1,58 @@
+import { expect, test } from 'vitest';
+import { arcCurve } from '../../site/src/attention/arcGeometry.ts';
+import { ArcsOverlay } from '../../site/src/attention/arcsOverlay.ts';
+import type { DecodeParagraph } from '../../site/src/decode/paragraph.ts';
+
+type B = { x: number; y: number; w: number; h: number };
+
+function mkTokenEls(): [HTMLElement, HTMLElement] {
+  return [document.createElement('span'), document.createElement('span')];
+}
+function fakePara(els: HTMLElement[]): DecodeParagraph {
+  return { tokens: els.map(() => ' x'), tokenEl: (i: number) => els[i] ?? null, onPass: () => () => {} } as unknown as DecodeParagraph;
+}
+function setRect(el: HTMLElement, b: B): void {
+  el.getBoundingClientRect = () =>
+    ({ x: b.x, y: b.y, left: b.x, top: b.y, width: b.w, height: b.h, right: b.x + b.w, bottom: b.y + b.h, toJSON() {} }) as DOMRect;
+}
+
+test('above arcs start over the token and bow upward', () => {
+  const c = arcCurve({ x: 100, y: 50, w: 40, h: 20 }, { x: 10, y: 50, w: 20, h: 20 }, true);
+  expect(c[0]).toBe(120);
+  expect(c[1]).toBe(47);
+  expect(c[6]).toBe(20);
+  expect(c[7]).toBe(47);
+  expect(c[3]).toBeLessThan(47);
+  expect(c[5]).toBeLessThan(47);
+});
+test('below arcs bow downward from under the line', () => {
+  const c = arcCurve({ x: 100, y: 50, w: 40, h: 20 }, { x: 10, y: 50, w: 20, h: 20 }, false);
+  expect(c[1]).toBe(73);
+  expect(c[3]).toBeGreaterThan(73);
+});
+test('lift is capped at 26 px', () => {
+  const c = arcCurve({ x: 900, y: 50, w: 10, h: 20 }, { x: 0, y: 400, w: 10, h: 20 }, true);
+  expect(47 - c[3]).toBe(26);
+});
+test('lift grows with span below the cap', () => {
+  const c = arcCurve({ x: 100, y: 50, w: 0, h: 20 }, { x: 0, y: 50, w: 0, h: 20 }, true);
+  expect(47 - c[3]).toBeCloseTo(6 + 100 * 0.06);
+});
+test('geometry follows the element after a resize', () => {
+  const [a, b] = mkTokenEls();
+  const o = new ArcsOverlay();
+  const p = fakePara([a, b]);
+  o.attach(p);
+  setRect(b, { x: 50, y: 0, w: 10, h: 10 });
+  setRect(a, { x: 0, y: 0, w: 10, h: 10 });
+  const first = o.endpoints(p, 1, 0)!;
+  setRect(a, { x: 200, y: 0, w: 10, h: 10 });
+  expect(o.endpoints(p, 1, 0)![6]).not.toBe(first[6]);
+  o.destroy();
+});
+test('endpoints is null-safe when a token element is gone', () => {
+  const o = new ArcsOverlay();
+  const p = fakePara([mkTokenEls()[0]]);
+  expect(o.endpoints(p, 0, 5)).toBeNull();
+  o.destroy();
+});
