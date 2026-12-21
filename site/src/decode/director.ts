@@ -73,7 +73,15 @@ export function createDirector(paras: DecodeParagraph[]): {
   const onVisibility = () => {
     if (document.visibilityState === 'visible') update();
   };
-  const onScroll = () => update();
+  // Scroll/resize can fire many times per frame; read rects at most once per frame.
+  let frame = 0;
+  const onScroll = () => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      update();
+    });
+  };
   document.addEventListener('visibilitychange', onVisibility);
   window.addEventListener('scroll', onScroll, { passive: true });
   window.addEventListener('resize', onScroll);
@@ -100,6 +108,7 @@ export function createDirector(paras: DecodeParagraph[]): {
     completeAbove,
     destroy() {
       unSkip();
+      if (frame) cancelAnimationFrame(frame);
       document.removeEventListener('visibilitychange', onVisibility);
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);

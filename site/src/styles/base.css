@@ -12,6 +12,22 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+/* Screen-reader / copy text for decoded and speculative lines (visually hidden, selectable). */
+.sr-text {
+  -webkit-user-select: text;
+  user-select: text;
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+  border: 0;
+}
+
 .page {
   display: grid;
   grid-template-columns: minmax(0, 68ch) 360px;
@@ -42,6 +58,8 @@ h2 { font-size: clamp(36px, 5vw, 56px); margin: 96px 0 24px; }
 
 .hero { padding: 18vh 0 12vh; }
 .hero-line { margin: 16px 0 0; color: var(--dim); }
+/* Room above the tagline for the stacked draft guesses (.spec-ghosts), clear of the name's baseline. */
+.hero h1 + .hero-line { margin-top: 56px; }
 
 @media (max-width: 819px) {
   .page { grid-template-columns: minmax(0, 1fr); }

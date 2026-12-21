@@ -2,6 +2,8 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { DecodeParagraph, type PassEvent } from '../../site/src/decode/paragraph.ts';
 import { planPasses } from '../../site/src/decode/schedule.ts';
 import { createRng } from '../../site/src/core/rng.ts';
+import decodeCss from '../../site/src/styles/decode.css?raw';
+import baseCss from '../../site/src/styles/base.css?raw';
 
 const TOKS = ['I', ' distilled', ' a', ' 7', 'B', ' teacher', ' into', ' a', ' 125', 'M', ' student', '.'];
 const text = TOKS.join('');
@@ -43,6 +45,14 @@ test('screen readers always get the full text', () => {
   const p = new DecodeParagraph(make(TOKS));
   expect(p.el.querySelector('.sr-text')!.textContent).toBe(text);
   expect(layer(p.el).getAttribute('aria-hidden')).toBe('true');
+});
+test('an invisible sizer reserves the final layout so decoding never shifts the page', () => {
+  const p = new DecodeParagraph(make(TOKS));
+  const sizer = p.el.querySelector('.decode-sizer')!;
+  expect(sizer.textContent).toBe(text);
+  expect(sizer.getAttribute('aria-hidden')).toBe('true');
+  expect(p.el.classList.contains('decode-para')).toBe(true);
+  expect(decodeCss).toMatch(/\.decode-sizer\s*\{[^}]*visibility:\s*hidden/);
 });
 test('complete() during a lingering rejection leaves no struck word', async () => {
   const p = new DecodeParagraph(make(TOKS), { seed: findSeedWithRejection(TOKS) });
@@ -148,13 +158,11 @@ test('hurry() mid-rejection: exact text when generate() resolves', async () => {
 test('complete() renders instantly (no blur-in)', () => {
   const p = new DecodeParagraph(make(TOKS));
   p.complete();
-  const toks = p.el.querySelectorAll('.tok');
+  const toks = layer(p.el).querySelectorAll('.tok');
   expect(toks).toHaveLength(TOKS.length);
   expect([...toks].every((t) => t.classList.contains('is-instant'))).toBe(true);
 });
-test('css: decode layer is not selectable, sr-text is (jsdom cannot compute; checks source)', async () => {
-  const { readFileSync } = await import('node:fs');
-  const css = readFileSync('site/src/styles/decode.css', 'utf8');
-  expect(css).toMatch(/\.decode-layer\s*\{[^}]*user-select:\s*none/);
-  expect(css).toMatch(/\.sr-text\s*\{[^}]*user-select:\s*text/);
+test('css: decode layer is not selectable, sr-text is (jsdom cannot compute; checks source)', () => {
+  expect(decodeCss).toMatch(/\.decode-layer\s*\{[^}]*user-select:\s*none/);
+  expect(baseCss).toMatch(/\.sr-text\s*\{[^}]*user-select:\s*text/);
 });

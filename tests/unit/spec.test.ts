@@ -117,6 +117,16 @@ test.each(Object.values(SCRIPTS))('$id plays to the exact final text and resolve
   expect(el.querySelector('.is-struck')).toBeNull();
   expect(el.querySelector('.spec-hud')!.textContent).toMatch(/accepted \d+\/\d+ · \d\.\d× speedup$/);
 });
+test('the HUD reserves its final text (hidden) before playing so it never shifts the page', () => {
+  const s = SCRIPTS['hero-1'];
+  const el = mk(`<p>${s.final}</p>`);
+  new SpecLine(el, s);
+  const hud = el.querySelector('.spec-hud')!;
+  const acc = s.passes.reduce((n, p) => n + p.accept, 0);
+  const prop = s.passes.reduce((n, p) => n + p.drafts.length, 0);
+  expect(hud.textContent).toBe(formatSpecHud(acc, prop, s));
+  expect(hud.classList.contains('is-on')).toBe(false);
+});
 test('skip renders the final text instantly', () => {
   const el = mk('<h2>Selected projects</h2>');
   const l = new SpecLine(el, SCRIPTS['projects']);

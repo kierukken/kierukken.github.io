@@ -14,7 +14,17 @@ export class SpecHud {
     this.el.setAttribute('aria-hidden', 'true');
     parent.append(this.el);
   }
+  /** Lay out the final readout while still invisible, so revealing it never shifts the page. */
+  reserve(s: SpecScript): void {
+    const acc = s.passes.reduce((n, p) => n + p.accept, 0);
+    const prop = s.passes.reduce((n, p) => n + p.drafts.length, 0);
+    this.render(acc, prop, s);
+  }
   update(accepted: number, proposed: number, s: SpecScript): void {
+    this.render(accepted, proposed, s);
+    this.el.classList.add('is-on');
+  }
+  private render(accepted: number, proposed: number, s: SpecScript): void {
     const h = s.hud;
     const part = (cls: string, text: string): HTMLElement => {
       const e = document.createElement('span');
@@ -29,6 +39,5 @@ export class SpecHud {
       part('hud-v', `${h.speedup.toFixed(1)}×`),
       part('hud-k', ' speedup'),
     );
-    this.el.classList.add('is-on');
   }
 }

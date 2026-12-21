@@ -10,5 +10,6 @@ export default defineConfig({
     environment: 'jsdom',
     include: ['tests/unit/**/*.test.ts'],
     passWithNoTests: true,
+    css: true, // lets tests read stylesheets via ?raw (no node:fs, no @types/node)
   },
 });

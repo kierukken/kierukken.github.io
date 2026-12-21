@@ -91,6 +91,8 @@ export class NetPanel {
   }
 
   pulse(e: PassEvent): void {
+    // Several paragraphs can generate at once; follow one so the HUD's counts stay coherent.
+    if (this.lastPara && e.para !== this.lastPara && this.lastPara.state === 'generating') return;
     if (e.para !== this.lastPara) {
       this.lastPara = e.para;
       this.passes = 0;
@@ -110,6 +112,8 @@ export class NetPanel {
       return;
     }
     this.t0 = performance.now();
+    this.stage = 0;
+    this.renderHud();
     this.startLoop();
   }
 
@@ -145,7 +149,10 @@ export class NetPanel {
       }
       this.draw(p);
       this.raf = p < 1 ? requestAnimationFrame(tick) : 0;
-      if (p >= 1) this.idle = true;
+      if (p >= 1) {
+        this.idle = true;
+        this.drawStrip(1); // the strip's layer dots go dark between passes
+      }
     };
     this.raf = requestAnimationFrame(tick);
   }

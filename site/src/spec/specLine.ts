@@ -53,6 +53,7 @@ export class SpecLine {
     this.layer.setAttribute('aria-hidden', 'true');
     el.append(sr, sizer, this.layer);
     this.hud = new SpecHud(el);
+    this.hud.reserve(script);
     this.unsub = onSkip(() => this.complete());
   }
 
@@ -199,6 +200,10 @@ export class SpecLine {
     tok.classList.replace('is-draft', 'is-struck');
     this.at(hold + REPLACE_AFTER_STRIKE_MS, () => {
       const c = tokSpan('is-accepted is-corrected', correction);
+      // Lift the struck word out of flow where it stands before the correction lands, so the two
+      // never share the line (at ~360 px "Selected work projects" would wrap onto the HUD).
+      tok.style.left = `${tok.offsetLeft}px`;
+      tok.style.top = `${tok.offsetTop}px`;
       tok.after(c);
       tok.classList.add('is-shut');
       this.at(SETTLE_AFTER_ACCEPT_MS, () => c.classList.add('is-settled'));

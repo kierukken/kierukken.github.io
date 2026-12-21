@@ -1,0 +1,78 @@
+/* Fixed page chrome: "Skip to output" and the section index. */
+.skip-btn,
+.section-index a {
+  font: inherit;
+  font-size: 13px;
+  line-height: 1;
+  color: var(--dim);
+  background: var(--bg);
+  border: 1px solid var(--faint);
+  border-radius: 0;
+  padding: 9px 12px;
+  text-decoration: none;
+}
+
+.skip-btn {
+  position: fixed;
+  right: 24px;
+  bottom: 24px;
+  z-index: 20;
+  cursor: pointer;
+}
+.skip-btn:hover:not(:disabled),
+.section-index a:hover {
+  color: var(--ink);
+  border-color: var(--pencil);
+}
+.skip-btn:disabled {
+  cursor: default;
+  color: var(--pencil);
+}
+
+.section-index {
+  position: fixed;
+  left: 24px;
+  top: 24px;
+  z-index: 20;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.skip-btn:focus-visible,
+.section-index a:focus-visible {
+  outline: 1px solid var(--acc);
+  outline-offset: 2px;
+}
+
+@media (max-width: 819px) {
+  /* Above the 28 px .net-strip; the page leaves room so the bar never hides the last lines. */
+  .skip-btn,
+  .section-index a {
+    font-size: 14px;
+    padding: 10px 12px;
+  }
+  .skip-btn { right: 12px; bottom: 32px; }
+  .section-index {
+    left: 12px;
+    top: auto;
+    bottom: 32px;
+    flex-direction: row;
+  }
+  /* One solid bar behind the index and the skip button, so text never peeks between them. */
+  body::after {
+    content: '';
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 28px;
+    height: 48px;
+    background: var(--bg);
+    z-index: 15;
+    pointer-events: none;
+  }
+  body { padding-bottom: 96px; }
+  /* No text under 14 px on phones: HUD readouts too. */
+  .spec-hud,
+  .net-strip { font-size: 14px; }
+}

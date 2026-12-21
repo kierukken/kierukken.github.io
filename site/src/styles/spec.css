@@ -2,20 +2,6 @@
 .spec-line {
   position: relative;
 }
-.spec-line .sr-text {
-  -webkit-user-select: text;
-  user-select: text;
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
-}
 .spec-sizer {
   visibility: hidden;
   -webkit-user-select: none;
@@ -68,11 +54,11 @@
   white-space: pre;
   color: var(--pencil, #6c6c69);
   text-decoration: line-through var(--pencil, #6c6c69) 1px;
-  transition: opacity 150ms ease-out, max-width 150ms ease-in;
+  transition: opacity 150ms ease-out;
 }
 .spec-tok.is-struck.is-shut {
+  position: absolute; /* specLine pins left/top where it stood; the correction takes its place */
   opacity: 0;
-  max-width: 0;
 }
 
 .spec-tok.is-dissolving {
@@ -101,6 +87,7 @@
   position: absolute;
   left: 0;
   white-space: pre;
+  line-height: 1;
   text-decoration: none;
 }
 
@@ -162,4 +149,9 @@
 @media (prefers-reduced-motion: reduce) {
   .spec-tok.is-draft, .spec-tok.is-dissolving, .spec-tok.is-dissolving::after { animation: none; }
   .spec-tok.is-accepted, .spec-scan { transition: none; }
+}
+
+/* Skip / reduced motion / finished: the readout is simply there, no fade. */
+.spec-line.is-complete .spec-hud {
+  transition: none;
 }

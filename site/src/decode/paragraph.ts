@@ -70,13 +70,30 @@ export class DecodeParagraph {
     const sr = document.createElement('span');
     sr.className = 'sr-text';
     sr.textContent = text;
+    // Invisible copy sharing the layer's grid cell: reserves the final height so decoding never shifts
+    // the page. Built from the same token spans as the layer so both wrap at exactly the same points.
+    const sizer = document.createElement('span');
+    sizer.className = 'decode-sizer';
+    sizer.setAttribute('aria-hidden', 'true');
+    for (const tok of this.tokens) {
+      const [lead, word] = splitLead(tok);
+      const t = document.createElement('span');
+      t.className = 'tok is-instant';
+      if (lead) t.append(lead);
+      const w = document.createElement('span');
+      w.className = 'tok-w';
+      w.textContent = word;
+      t.append(w);
+      sizer.append(t);
+    }
     this.layer = document.createElement('span');
     this.layer.className = 'decode-layer';
     this.layer.setAttribute('aria-hidden', 'true');
     this.layer.style.setProperty('--box-draw', `${T.boxDrawMs}ms`);
     this.layer.style.setProperty('--rej-fade', `${T.rejectFadeMs}ms`);
     this.layer.style.setProperty('--rej-collapse', `${T.rejectCollapseMs}ms`);
-    el.append(sr, this.layer);
+    el.classList.add('decode-para');
+    el.append(sr, sizer, this.layer);
   }
 
   get state(): ParaState {

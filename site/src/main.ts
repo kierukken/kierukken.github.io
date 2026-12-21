@@ -2,15 +2,29 @@ import '@fontsource-variable/playfair/standard.css';
 import '@fontsource-variable/jetbrains-mono';
 import './styles/tokens.css';
 import './styles/base.css';
+import './styles/decode.css';
 import './styles/net.css';
 import './styles/spec.css';
+import './styles/ui.css';
+import { gsap } from 'gsap';
 import { isSkipped, onSkip } from './core/skip.ts';
 import { prefersReducedMotion } from './core/motion.ts';
+import { initScroll } from './core/scroll.ts';
+import { DecodeParagraph } from './decode/paragraph.ts';
+import { createDirector } from './decode/director.ts';
+import { NetPanel } from './net/netPanel.ts';
+import { ArcsOverlay } from './attention/arcsOverlay.ts';
 import { SCRIPTS } from './spec/scripts.ts';
 import { SpecLine } from './spec/specLine.ts';
+import { mountSkipButton } from './ui/skipButton.ts';
 
-function initSpec(): void {
-  const lines: { line: SpecLine; el: HTMLElement }[] = [];
+/** Max wait for webfonts before animating anyway (fallback metrics are fine, just not ideal). */
+const FONT_WAIT_MS = 1500;
+
+type Spec = { line: SpecLine; el: HTMLElement };
+
+function buildSpecLines(): Spec[] {
+  const lines: Spec[] = [];
   document.querySelectorAll<HTMLElement>('[data-spec]').forEach((el) => {
     const script = SCRIPTS[el.dataset.spec ?? ''];
     if (!script) throw new Error(`No speculative script for data-spec="${el.dataset.spec}"`);
@@ -19,16 +33,18 @@ function initSpec(): void {
     }
     lines.push({ line: new SpecLine(el, script), el });
   });
+  return lines;
+}
 
+function startSpec(lines: Spec[]): void {
   const instant = isSkipped() || prefersReducedMotion() || typeof IntersectionObserver !== 'function';
   onSkip(() => lines.forEach((l) => l.line.complete()));
   if (instant) {
     lines.forEach((l) => l.line.complete());
     return;
   }
-
-  const hero = lines.filter((l) => l.el.classList.contains('hero-line'));
-  void hero.reduce((p, l) => p.then(() => l.line.play()), Promise.resolve());
+  const isHero = (l: Spec) => l.el.classList.contains('hero-line');
+  void lines.filter(isHero).reduce((p, l) => p.then(() => l.line.play()), Promise.resolve());
 
   const io = new IntersectionObserver(
     (entries) => {
@@ -40,7 +56,47 @@ function initSpec(): void {
     },
     { rootMargin: '0px 0px -33% 0px' },
   );
-  lines.filter((l) => !l.el.classList.contains('hero-line')).forEach((l) => io.observe(l.el));
+  lines.filter((l) => !isHero(l)).forEach((l) => io.observe(l.el));
 }
 
-initSpec();
+function fontsReady(): Promise<unknown> {
+  if (!document.fonts?.ready) return Promise.resolve();
+  return Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, FONT_WAIT_MS))]);
+}
+
+async function init(): Promise<void> {
+  await fontsReady();
+  initScroll();
+
+  const specLines = buildSpecLines();
+  startSpec(specLines);
+
+  const paras = [...document.querySelectorAll<HTMLElement>('[data-decode]')].map(
+    (el, i) => new DecodeParagraph(el, { seed: i + 1 }),
+  );
+
+  const panelRoot = document.querySelector<HTMLElement>('.net-panel');
+  const panel = panelRoot ? new NetPanel(panelRoot, { seed: 7 }) : null;
+  const arcs = new ArcsOverlay();
+  for (const p of paras) {
+    if (panel) p.onPass((e) => panel.pulse(e));
+    arcs.attach(p);
+  }
+
+  const director = createDirector(paras);
+
+  let generating = false;
+  gsap.ticker.add(() => {
+    director.update();
+    const now = paras.some((p) => p.state === 'generating');
+    if (now !== generating) {
+      generating = now;
+      // Only on change: setIdle stops the pulse loop and repaints.
+      if (!now) panel?.setIdle(true);
+    }
+  });
+
+  mountSkipButton(document.body);
+}
+
+void init();

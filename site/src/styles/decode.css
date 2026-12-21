@@ -1,16 +1,17 @@
-.sr-text {
-  -webkit-user-select: text;
-  user-select: text;
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  padding: 0;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  clip-path: inset(50%);
-  white-space: nowrap;
-  border: 0;
+/* Sizer and layer share one grid cell: the paragraph is always at least its final height. */
+.decode-para {
+  display: grid;
+}
+.decode-sizer,
+.decode-layer {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+.decode-sizer {
+  visibility: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  pointer-events: none;
 }
 
 .decode-layer {
@@ -25,9 +26,10 @@
   white-space: pre-wrap;
   animation: tok-in 220ms ease-out both;
 }
+/* Inline (not inline-block): adjacent atomic inlines add wrap points the source text lacks
+   ("Special|ization", "7|B"), so the decoded layout would differ from the final text. */
 .tok-w {
   position: relative;
-  display: inline-block;
   white-space: pre;
 }
 .tok-box {
@@ -49,7 +51,7 @@
   animation: tok-draw var(--box-draw) ease-out forwards;
 }
 .tok.is-current .tok-box rect {
-  stroke: var(--accent, #ffb000);
+  stroke: var(--acc, #ffb000);
 }
 .tok.is-done .tok-box rect {
   stroke: var(--dim, #8a8a86);
