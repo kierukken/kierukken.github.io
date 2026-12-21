@@ -100,7 +100,7 @@ Full-screen dot grid starts as noise and denoises over ~50 visible steps (`step 
 - **Photo later (decided):** Charlie wants to switch the halftone to a portrait photo down the line. Build the intro so its dot targets come from a single source image (the name rendered to an offscreen canvas now, a photo later), so the switch is swapping the source plus giving the photo a home near About, not a rewrite.
 
 ### 7.2 Name: sampling from logits
-Each letter of "CHARLIE QIU" (Playfair) flickers through candidate characters with tiny probability bars above, then locks on the argmax. `temperature 0.7` label in a corner.
+Each letter of "Charlie Qiu" (Playfair; mixed case, since capitals overflow the text column) flickers through candidate characters with tiny probability bars above, then locks on the argmax. `temperature 0.7` label in a corner.
 
 ### 7.3 Hero and section headings: speculative decoding
 Used ONLY on the hero tagline and section headings.
@@ -132,7 +132,7 @@ Used ONLY on the hero tagline and section headings.
 4. "Skip to output" and `prefers-reduced-motion` render everything instantly.
 5. **Re-generation after a rewind (Claude's call):** when the reader scrolls back down over text that was un-generated, it re-generates in fast mode (bigger chunks, no struck-through rejections, no arcs), finishing in well under a second. Only the first generation of a paragraph gets the full show. This means the engine needs two states per paragraph plus a fast replay, not a full reversible timeline.
 6. **Return visits and deep links (Claude's call):** the intro plays once per browser session (remembered in sessionStorage); later loads in the same session start at the name. Loading with an anchor in the URL renders everything above that anchor instantly and starts generating from the anchor's section.
-7. **First readable screen budget (confirmed by Charlie):** name and hero tagline readable within ~6 s of first load, intro included. That allows one or two hero story corrections before the tagline settles; the others go on section headings.
+7. **First readable screen budget (confirmed by Charlie):** name and hero tagline readable within ~6 s of first load, intro included. That allows one or two hero story corrections before the tagline settles; the others go on section headings. To fit, the parts overlap: letters start before the dots finish, and the tagline starts before the last letter locks (Plan 2).
 
 ### 7.5 Attention: arcs above and below
 - While body text generates, attention is shown as **token-to-token arcs**: from the newest token to the earlier token(s) each head attends to. Heads 0–3 arc over the line, heads 4–7 under it. Arcs are low, thin amber, weighted by attention, fade in ~0.6 s, with a small dot on the attended token.
