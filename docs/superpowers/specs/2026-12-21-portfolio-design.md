@@ -109,9 +109,9 @@ Used ONLY on the hero tagline and section headings.
 - **Target model:** a single verification scanline (amber, slight glow) sweeps the drafts. Accepted tokens become solid amber ink; the first mismatch is struck through, replaced by the target's token, and all later drafts dissolve back into dots.
 - **HUD:** `draft 125M · target 7B · k=4 · accepted 3/4 · 2.3× speedup` (scripted, values vary per heading within realistic ranges).
 - **Scripted story corrections**, e.g.:
-  - "Charlie is a web developer" → "Charlie is an ML engineer"
+  - "I'm interested in tech" → "I'm interested in AI"
   - "built a 7B model" → "distilled a 7B model into 125M"
-  - "speaks English" → "English · 中文 (intermediate)"
+  - "looking for a job" → "looking for a 2027 co-op" (languages move to Skills)
   These are slower and readable. Only here, never in body text.
 
 ### 7.4 Body text: scroll-driven decoding

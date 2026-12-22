@@ -40,14 +40,14 @@ test('hero fits the first-screen budget', () => {
 });
 test('hero lines carry the story corrections', () => {
   const t = buildTimeline(SCRIPTS['hero-1']);
-  // Final review #11: before the correction the line reads "Charlie is a web", struck and replaced by "an ML".
+  // Final review #11: before the correction the line reads "I'm interested in tech", with "tech" struck and replaced by "AI".
   const before = t.filter((e) => e.kind === 'draft' && e.pass === 0).map((e) => e.text).join('');
-  expect(before).toBe('Charlie is a web');
-  expect(t.find((e) => e.kind === 'reject' && e.pass === 0)?.text).toBe(' a web');
-  expect(SCRIPTS['hero-1'].passes[0].correction).toBe(' an ML');
-  expect(SCRIPTS['hero-1'].final).toBe('Charlie is an ML engineer.');
-  expect(SCRIPTS['hero-2'].final).toBe('Speaks English · 中文 (intermediate).');
-  expect(buildTimeline(SCRIPTS['hero-2']).some((e) => e.kind === 'reject' && e.text === '.')).toBe(true);
+  expect(before).toBe("I'm interested in tech");
+  expect(t.find((e) => e.kind === 'reject' && e.pass === 0)?.text).toBe(' tech');
+  expect(SCRIPTS['hero-1'].passes[0].correction).toBe(' AI');
+  expect(SCRIPTS['hero-1'].final).toBe("I'm interested in AI.");
+  expect(SCRIPTS['hero-2'].final).toBe('CS at Western · looking for a 2027 co-op.');
+  expect(buildTimeline(SCRIPTS['hero-2']).some((e) => e.kind === 'reject' && e.text === ' job')).toBe(true);
 });
 test('timeline is time-ordered and story passes hold the struck draft', () => {
   const t = buildTimeline(SCRIPTS['hero-1']);
@@ -92,16 +92,16 @@ test('no HUD text mentions Charlie or "my"', () => {
   Object.values(SCRIPTS).forEach((s) => expect(formatSpecHud(1, 4, s)).not.toMatch(/charlie|\bmy\b|student/i));
 });
 test('SpecLine.complete() shows exactly the final text', () => {
-  const el = mk('<p>Charlie is an ML engineer.</p>');
+  const el = mk('<p>I\'m interested in AI.</p>');
   const l = new SpecLine(el, SCRIPTS['hero-1']);
   void l.play();
   l.complete();
-  expect(el.querySelector('.spec-layer')!.textContent).toBe('Charlie is an ML engineer.');
-  expect(el.querySelector('.sr-text')!.textContent).toBe('Charlie is an ML engineer.');
+  expect(el.querySelector('.spec-layer')!.textContent).toBe("I'm interested in AI.");
+  expect(el.querySelector('.sr-text')!.textContent).toBe("I'm interested in AI.");
   expect(el.querySelector('.spec-layer')!.getAttribute('aria-hidden')).toBe('true');
 });
 test('complete() mid-rejection leaves no struck word, ghost or scanline', () => {
-  const el = mk('<p>Charlie is an ML engineer.</p>');
+  const el = mk('<p>I\'m interested in AI.</p>');
   const l = new SpecLine(el, SCRIPTS['hero-1']);
   void l.play();
   vi.advanceTimersByTime(500); // inside the story hold
@@ -110,7 +110,7 @@ test('complete() mid-rejection leaves no struck word, ghost or scanline', () => 
   expect(el.querySelector('.is-struck')).toBeNull();
   expect(el.querySelector('.spec-ghosts')).toBeNull();
   expect(el.querySelector('.spec-scan')).toBeNull();
-  expect(el.querySelector('.spec-layer')!.textContent).toBe('Charlie is an ML engineer.');
+  expect(el.querySelector('.spec-layer')!.textContent).toBe("I'm interested in AI.");
 });
 test.each(Object.values(SCRIPTS))('$id plays to the exact final text and resolves', async (s) => {
   const el = mk(`<p>${s.final}</p>`);
@@ -176,10 +176,10 @@ test('reduced motion renders the final text instantly', () => {
   }
 });
 test('hero lines keep the corrected token marked, headings do not need it', () => {
-  const el = mk('<p>Charlie is an ML engineer.</p>');
+  const el = mk('<p>I\'m interested in AI.</p>');
   const l = new SpecLine(el, SCRIPTS['hero-1']);
   l.complete();
-  expect(el.querySelector('.is-corrected')!.textContent).toBe(' an ML');
+  expect(el.querySelector('.is-corrected')!.textContent).toBe(' AI');
 });
 test('SpecLine.state: idle → generating → done', () => {
   const el = mk('<h2>About</h2>');

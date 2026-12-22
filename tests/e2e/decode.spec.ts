@@ -4,7 +4,7 @@ import { returningVisitor } from './helpers.ts';
 // The intro has its own tests (intro.spec.ts); everything here starts at the name.
 test.beforeEach(({ page }) => returningVisitor(page));
 
-const ABOUT = 'I\'m a second-year Honours Specialization Computer Science student';
+const ABOUT = "I'm a second-year Computer Science student";
 /** Scroll (as a reader would, not a flick) until the element's top is `frac` down the viewport. */
 async function scrollToFrac(page: Page, selector: string, frac: number): Promise<void> {
   for (let i = 0; i < 80; i++) {
@@ -33,8 +33,12 @@ test('scrolling decodes About and it ends with exact text', async ({ page }) => 
   const layer = page.locator('#about p[data-decode] .decode-layer').first();
   await expect(layer).toContainText(ABOUT, { timeout: 12000 });
   // Hero, heading, then one paragraph after another (~5 s each incl. a struck draft's linger).
-  for (const p of await page.locator('#about p[data-decode]').all())
-    await expect(p.locator('.decode-layer')).toHaveText((await p.locator('.sr-text').textContent())!, { timeout: 12000 });
+  const [first, second] = await page.locator('#about p[data-decode]').all();
+  const exact = async (p: typeof first) =>
+    expect(p.locator('.decode-layer')).toHaveText((await p.locator('.sr-text').textContent())!, { timeout: 12000 });
+  await exact(first);
+  await scrollToFrac(page, '#about p[data-decode]:last-of-type', 0.5); // off-screen on phones until now
+  await exact(second);
   await expect(page.locator('#about .tok-rej')).toHaveCount(0);
 });
 test('skip renders everything final at once', async ({ page }) => {
@@ -43,7 +47,7 @@ test('skip renders everything final at once', async ({ page }) => {
   for (const p of await page.locator('p[data-decode]').all())
     expect(await p.locator('.decode-layer').textContent()).toBe(await p.locator('.sr-text').textContent());
   await expect(page.locator('.tok-rej')).toHaveCount(0);
-  await expect(page.locator('[data-spec="hero-1"] .spec-layer')).toHaveText('Charlie is an ML engineer.');
+  await expect(page.locator('[data-spec="hero-1"] .spec-layer')).toHaveText("I'm interested in AI.");
 });
 test('reduced motion shows final content on load', async ({ browser }) => {
   const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
@@ -101,7 +105,7 @@ test('section index and skip are reachable by keyboard with an amber focus ring'
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Output rendered' })).toBeDisabled();
 });
-const HERO_FINAL = ['Charlie is an ML engineer.', 'Speaks English · 中文 (intermediate).'];
+const HERO_FINAL = ["I'm interested in AI.", 'CS at Western · looking for a 2027 co-op.'];
 const LEFTOVER = '.hero .is-struck, .hero .is-draft, .hero .spec-ghosts, .hero .is-dissolving';
 
 /** Hero text final (data-text-final, exact text, no leftovers) within 4500 ms of navigation, the
@@ -176,7 +180,7 @@ test('drag-selecting a finished paragraph selects its text; select-all has each 
     expect(sel.length).toBeGreaterThan(3);
     expect(final).toContain(sel);
   };
-  await dragSpec('hero-1', 'Charlie is an ML engineer.');
+  await dragSpec('hero-1', "I'm interested in AI.");
   await dragSpec('projects', 'Selected projects');
   const para = page.locator('#about p[data-decode]').first();
   await para.scrollIntoViewIfNeeded();
@@ -198,7 +202,7 @@ test('drag-selecting a finished paragraph selects its text; select-all has each 
     const text = (await p.locator('.sr-text').textContent())!;
     expect(all.split(text).length - 1).toBe(1);
   }
-  for (const text of ['Charlie is an ML engineer.', 'Selected projects'])
+  for (const text of ["I'm interested in AI.", 'Selected projects'])
     expect(all.split(text).length - 1).toBe(1);
 });
 

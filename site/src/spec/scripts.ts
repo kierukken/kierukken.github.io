@@ -4,26 +4,28 @@ import type { SpecScript } from './script.ts';
 export const SCRIPTS: Record<string, SpecScript> = {
   'hero-1': {
     id: 'hero-1',
-    final: 'Charlie is an ML engineer.',
+    final: "I'm interested in AI.",
     passes: [
       {
-        // Reads "Charlie is a web" before the verifier strikes "a web" and writes "an ML".
-        drafts: ['Charlie', ' is', ' a web'],
-        accept: 2,
-        correction: ' an ML',
-        ghosts: [[' developer'], [' designer'], [' dev']],
+        // Reads "I'm interested in tech" before the verifier strikes "tech" and writes "AI".
+        drafts: ["I'm", ' interested', ' in', ' tech'],
+        accept: 3,
+        correction: ' AI',
+        ghosts: [[' software'], [' games'], [' data']],
         story: true,
       },
-      { drafts: [' engineer', '.'], accept: 2 },
+      { drafts: ['.'], accept: 1 },
     ],
     hud: { draft: '125M', target: '7B', k: 4, speedup: 2.3 },
   },
   'hero-2': {
     id: 'hero-2',
-    final: 'Speaks English · 中文 (intermediate).',
+    final: 'CS at Western · looking for a 2027 co-op.',
     passes: [
-      { drafts: ['Speaks', ' English', '.'], accept: 2, correction: ' ·', story: true },
-      { drafts: [' 中文', ' (', 'intermediate', ').'], accept: 4 },
+      // Longer drafts than single words keep the hero inside its time budget.
+      { drafts: ['CS', ' at Western ·'], accept: 2 },
+      // "looking for a job" becomes the actual ask.
+      { drafts: [' looking for', ' a', ' job'], accept: 2, correction: ' 2027 co-op.', story: true },
     ],
     hud: { draft: '125M', target: '7B', k: 4, speedup: 2.1 },
   },
