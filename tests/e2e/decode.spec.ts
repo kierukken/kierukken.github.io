@@ -88,15 +88,17 @@ test('skip pressed while a struck draft lingers leaves no struck word behind', a
     expect(await p.locator('.decode-layer').textContent()).toBe(await p.locator('.sr-text').textContent());
   await expect(page.getByRole('button', { name: 'Output rendered' })).toBeDisabled();
 });
-test('section index and skip are reachable by keyboard with an amber focus ring', async ({ page }) => {
+test('section index and skip are reachable by keyboard with an amber focus ring', async ({ page }, info) => {
+  // Phones show the links that matter most.
+  const links = info.project.name === 'mobile' ? ['Research', 'Projects', 'Contact'] : ['About', 'Research', 'Projects', 'Skills', 'Contact'];
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Skip to output' })).toBeVisible();
   const order: string[] = [];
-  for (let i = 0; i < 5; i++) {
+  for (let i = 0; i <= links.length; i++) {
     await page.keyboard.press('Tab');
     order.push(await page.evaluate(() => document.activeElement?.textContent ?? ''));
   }
-  expect(order).toEqual(['About', 'Research', 'Projects', 'Skills', 'Skip to output']);
+  expect(order).toEqual([...links, 'Skip to output']);
   const ring = await page.evaluate(() => {
     const s = getComputedStyle(document.activeElement!);
     return `${s.outlineStyle} ${s.outlineColor}`;
@@ -232,7 +234,7 @@ test('blocks generate one at a time and all finish by the end of the page, with 
     requestAnimationFrame(tick);
   });
   await page.goto('/');
-  await scrollToFrac(page, '#skills dl', 0); // as far as the page goes
+  await scrollToFrac(page, '#contact dl', 0); // as far as the page goes
   const paras = await page.locator('p[data-decode]').all();
   for (const p of paras) await expect(p).toHaveClass(/is-final/, { timeout: 12000 });
   await expect(page.locator('.reveal:not(.is-complete)')).toHaveCount(0);
@@ -321,4 +323,19 @@ test('skills: listed in full', async ({ page }, info) => {
   await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
   await page.waitForTimeout(200);
   await page.screenshot({ path: `test-results/screens/${info.project.name}-skills.png` });
+});
+
+test('contact: every way to reach me works, and the resume downloads', async ({ page }, info) => {
+  await page.goto('/');
+  await page.locator('.skip-btn').click();
+  const hrefs = await page.locator('#contact dl a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
+  expect(hrefs.slice(0, 3)).toEqual(['mailto:charlieqiuwork@gmail.com', 'https://www.linkedin.com/in/charlieqiu1/', 'https://github.com/kierukken']);
+  const pdf = await page.request.get(hrefs[3]!);
+  expect((await pdf.body()).subarray(0, 5).toString()).toBe('%PDF-');
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-contact.png` });
+  await page.evaluate(() => scrollTo({ top: document.querySelector('#education')!.getBoundingClientRect().top + scrollY, behavior: 'instant' }));
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-education.png` });
 });

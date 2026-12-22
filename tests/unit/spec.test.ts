@@ -33,7 +33,7 @@ test.each(Object.values(SCRIPTS))('$id numbers stay realistic', (s) => {
 });
 test('script ids match their keys', () => {
   Object.entries(SCRIPTS).forEach(([k, s]) => expect(s.id).toBe(k));
-  expect(Object.keys(SCRIPTS).sort()).toEqual(['about', 'hero-1', 'hero-2', 'projects', 'research', 'skills']);
+  expect(Object.keys(SCRIPTS).sort()).toEqual(['about', 'contact', 'education', 'hero-1', 'hero-2', 'projects', 'research', 'skills']);
 });
 test('hero fits the first-screen budget', () => {
   expect(timelineDuration(SCRIPTS['hero-1']) + timelineDuration(SCRIPTS['hero-2'])).toBeLessThanOrEqual(2500);

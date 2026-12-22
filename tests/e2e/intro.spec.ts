@@ -84,7 +84,7 @@ test('Tab ends the intro and still moves focus', async ({ page }) => {
   await expect(canvas(page)).toBeVisible();
   await page.keyboard.press('Tab');
   await expect(canvas(page)).toHaveCount(0, { timeout: 500 });
-  await expect(page.getByRole('link', { name: 'About' })).toBeFocused();
+  await expect(page.locator('.section-index a:visible').first()).toBeFocused(); // phones hide About
 });
 
 test('a tab opened in the background plays when first shown', async ({ page }) => {

@@ -173,6 +173,7 @@ A scroll-scrubbed fly-through of one forward pass, drawn in 2D canvas with plane
 HUD: `forward pass · layer 0 of 32 · stage: attention`. The GPU die / tiled-matmul view was considered and not chosen.
 
 ### 7.12 Contact
+For launch (Dec 2026): a short Education section, then a plain Contact section (email, LinkedIn, GitHub, resume PDF). The prompt box below can come later.
 The page ends on a generated `<|endoftext|>` token, then a prompt box: "ask the model about Charlie".
 - **How it works for now (Claude's call):** 4–6 suggested prompts shown as chips, plus free typing. Typed questions are matched by keywords against the same small set of scripted answers; anything unmatched gets an honest fallback ("I only know a few things about Charlie so far. Try one of these.") with the chips. Answers stream in using the body decode effect.
 - Answer text is drafted by the builder from the spec and Charlie's write-ups, then approved by Charlie.

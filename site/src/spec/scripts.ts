@@ -47,6 +47,18 @@ export const SCRIPTS: Record<string, SpecScript> = {
     passes: [{ drafts: ['Skills'], accept: 1 }],
     hud: { draft: '125M', target: '7B', k: 4, speedup: 2.5 },
   },
+  education: {
+    id: 'education',
+    final: 'Education',
+    passes: [{ drafts: ['Education'], accept: 1 }],
+    hud: { draft: '125M', target: '7B', k: 4, speedup: 2.4 },
+  },
+  contact: {
+    id: 'contact',
+    final: 'Contact',
+    passes: [{ drafts: ['Contact'], accept: 1 }],
+    hud: { draft: '125M', target: '7B', k: 4, speedup: 2.6 },
+  },
   projects: {
     id: 'projects',
     final: 'Selected projects',
