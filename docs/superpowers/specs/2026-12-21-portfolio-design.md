@@ -149,12 +149,13 @@ Used ONLY on the hero tagline and section headings.
 - **Pinned scroll scenes (Claude's call):** only Experience (loss curve) and the Dive pin. Each pins for at most ~1.5 screen-heights on desktop and ~1 on mobile. A fast flick, an anchor link or "Skip to output" lands them in their end state. Everything else plays over normal scrolling without pinning.
 
 ### 7.7 Projects: embedding-space map
-Projects are points clustered by similarity; faint cluster labels; hover (desktop) or tap (mobile) expands a card.
+Projects are hand-placed points clustered by similarity, with faint cluster labels. Built simpler than first planned: a point is a link to a short entry below, not a pop-up card. Entries are grouped as team/systems, built with Claude Code (said openly), and planned (dashed points).
 - **ml / ai:** 7B → 125M distillation, USRI label-noise research, LoL win predictor, Discord group-chat fine-tune
 - **between clusters:** League Wrapped (Riot API → animated yearly recap), Hack the North (backend connecting to Grok)
 - **systems & products:** Minecraft server on Oracle Cloud (larger point; card leans into infrastructure/security), Steals clearance-clothing aggregator (larger point), PoolPic group photo sharing, Bloons TD 6 recreation (team lead/integrator)
 
 ### 7.8 Full project sections
+- Distillation and the LoL predictor are only planned as of Dec 2026: one-line entries until there are results.
 - **Distillation:** a big teacher network visibly compresses into a small student.
 - **USRI (with Dr. Milani):** its own Research section between About and Projects. Kept simple at Charlie's request: résumé wording, one bar chart of the real flag rate per group (logistic regression, from the public repo), a link to the code. Says that a flag isn't proof of a wrong label.
 - **LoL predictor:** champion draft in, win-probability bar updates; mention the evolution from draft-based to live in-game.
@@ -163,6 +164,7 @@ Projects are points clustered by similarity; faint cluster labels; hover (deskto
 Scroll = epochs. The curve descends as you scroll; milestones are checkpoints (`ckpt_western_2025`, `ckpt_usri`, `ckpt_htn`, ...).
 
 ### 7.10 Skills: attention matrix
+Built simpler (Dec 2026): a plain list taken word for word from the resume. Tools from projects built with Claude Code are never listed as skills, nor on those projects.
 Skills on both axes of a heatmap; cells show how skills relate. Uses the amber scale.
 
 ### 7.11 Dive: "How this page runs" (2.5D)

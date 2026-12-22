@@ -7,7 +7,7 @@ test.beforeEach(({ page }) => returningVisitor(page));
 const ABOUT = "I'm a second-year Computer Science student";
 /** Scroll (as a reader would, not a flick) until the element's top is `frac` down the viewport. */
 async function scrollToFrac(page: Page, selector: string, frac: number): Promise<void> {
-  for (let i = 0; i < 80; i++) {
+  for (let i = 0; i < 400; i++) {
     const d = await page.locator(selector).first().evaluate((el, f) => el.getBoundingClientRect().top - innerHeight * f, frac);
     if (Math.abs(d) < 4) return;
     const moved = await page.evaluate((dy) => {
@@ -52,7 +52,7 @@ test('skip renders everything final at once', async ({ page }) => {
 test('reduced motion shows final content on load', async ({ browser }) => {
   const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
   await page.goto('/');
-  await expect(page.locator('#next p[data-decode] .decode-layer')).toContainText('Below is a map');
+  await expect(page.locator('#next p[data-decode] .decode-layer').first()).toContainText("Here's what I've built");
 });
 test('deep link renders content above the anchor', async ({ page }) => {
   await page.goto('/#next');
@@ -92,11 +92,11 @@ test('section index and skip are reachable by keyboard with an amber focus ring'
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Skip to output' })).toBeVisible();
   const order: string[] = [];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 5; i++) {
     await page.keyboard.press('Tab');
     order.push(await page.evaluate(() => document.activeElement?.textContent ?? ''));
   }
-  expect(order).toEqual(['About', 'Research', 'Projects', 'Skip to output']);
+  expect(order).toEqual(['About', 'Research', 'Projects', 'Skills', 'Skip to output']);
   const ring = await page.evaluate(() => {
     const s = getComputedStyle(document.activeElement!);
     return `${s.outlineStyle} ${s.outlineColor}`;
@@ -215,6 +215,7 @@ test('nothing below the reader is written early', async ({ page }) => {
 });
 
 test('blocks generate one at a time and all finish by the end of the page, with the net in view', async ({ page }, info) => {
+  test.setTimeout(60000);
   await page.addInitScript(() => {
     const w = window as unknown as { __early: string[] };
     w.__early = [];
@@ -231,7 +232,7 @@ test('blocks generate one at a time and all finish by the end of the page, with 
     requestAnimationFrame(tick);
   });
   await page.goto('/');
-  await scrollToFrac(page, '#next p[data-decode]', 0); // as far as the page goes
+  await scrollToFrac(page, '#skills dl', 0); // as far as the page goes
   const paras = await page.locator('p[data-decode]').all();
   for (const p of paras) await expect(p).toHaveClass(/is-final/, { timeout: 12000 });
   await expect(page.locator('.reveal:not(.is-complete)')).toHaveCount(0);
@@ -269,11 +270,55 @@ test('research: read in order, the chart waits for the text above it, then shows
   // Bars are drawn to scale from zero.
   for (const r of rows) expect(r.w / rows[0].w).toBeCloseTo(parseInt(r.text) / 38, 1);
 });
-test('the fixed buttons never overlap and the page never scrolls sideways', async ({ page }) => {
+test('the fixed buttons never overlap and the page never scrolls sideways', async ({ page }, info) => {
+  if (info.project.name === 'mobile') await page.setViewportSize({ width: 360, height: 740 }); // smallest common phone
   await page.goto('/');
   const nav = (await page.locator('.section-index').boundingBox())!;
   const skip = (await page.locator('.skip-btn').boundingBox())!;
   expect(nav.x + nav.width <= skip.x || nav.y + nav.height <= skip.y).toBe(true);
   await page.locator('.skip-btn').click();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
+test('project map: every point leads to its project, and no labels collide or leave the map', async ({ page }, info) => {
+  await page.goto('/');
+  await page.locator('.skip-btn').click();
+  const map = page.locator('.map');
+  await map.scrollIntoViewIfNeeded();
+  const problems = await map.evaluate((m) => {
+    const box = m.getBoundingClientRect();
+    const out: string[] = [];
+    const items = [...m.querySelectorAll<HTMLElement>('a, .map-cluster')].map((el) => ({ el, r: el.getBoundingClientRect() }));
+    for (const { el, r } of items) {
+      if (r.left < box.left || r.right > box.right || r.top < box.top || r.bottom > box.bottom) out.push(`${el.textContent} leaves the map`);
+      if (el.matches('a') && !document.querySelector(el.getAttribute('href')!)) out.push(`${el.textContent} leads nowhere`);
+    }
+    items.forEach((a, i) =>
+      items.slice(i + 1).forEach((b) => {
+        if (a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom - 6 && b.r.top < a.r.bottom - 6) out.push(`${a.el.textContent} over ${b.el.textContent}`);
+      }),
+    );
+    return out;
+  });
+  expect(problems).toEqual([]);
+  await map.screenshot({ path: `test-results/screens/${info.project.name}-map.png` });
+  await page.locator('#steals').scrollIntoViewIfNeeded();
+  await expect.poll(() => page.locator('#steals img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1386);
+});
+test('picking a point on the map jumps there and writes that project', async ({ page }) => {
+  await page.goto('/#next');
+  await expect(page.locator('.map')).toHaveClass(/is-complete/, { timeout: 15000 });
+  await page.locator('.map a', { hasText: 'Steals' }).click();
+  await expect(page.locator('#steals p[data-decode]')).toHaveClass(/is-final/, { timeout: 15000 });
+  await expect(page.locator('#steals h4')).toBeInViewport();
+});
+
+test('skills: listed in full', async ({ page }, info) => {
+  await page.goto('/');
+  await page.locator('.skip-btn').click();
+  await expect(page.locator('#skills dt')).toHaveCount(5);
+  await page.locator('#skills').scrollIntoViewIfNeeded();
+  await page.evaluate(() => scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
+  await page.waitForTimeout(200);
+  await page.screenshot({ path: `test-results/screens/${info.project.name}-skills.png` });
 });

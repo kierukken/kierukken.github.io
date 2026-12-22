@@ -52,7 +52,7 @@
   .skip-btn,
   .section-index a {
     font-size: 14px;
-    padding: 10px 12px;
+    padding: 10px 5px; /* four links and Skip fit a 360 px phone */
   }
   .skip-btn { right: 12px; bottom: 32px; }
   .skip-rest {
@@ -66,6 +66,7 @@
   .skip-btn:disabled { opacity: 0; pointer-events: none; }
   .section-index {
     left: 12px;
+    gap: 4px;
     right: auto;
     top: auto;
     bottom: 32px;

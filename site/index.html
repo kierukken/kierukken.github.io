@@ -26,6 +26,7 @@
       <a href="#about">About</a>
       <a href="#research">Research</a>
       <a href="#next">Projects</a>
+      <a href="#skills">Skills</a>
     </nav>
     <div class="page">
       <main class="main-col">
@@ -67,7 +68,101 @@
         </section>
         <section id="next">
           <h2 data-spec="projects">Selected projects</h2>
-          <p data-decode>Below is a map of what I've built, grouped by how similar the projects are. The machine learning work clusters on the left; systems and products sit on the right.</p>
+          <p data-decode>Here's what I've built and what I'm building next, grouped by how similar the projects are. Pick a point to jump to it.</p>
+          <nav class="map" aria-label="Projects" data-reveal>
+            <span class="map-cluster" style="--x: 6%; --y: 5%; --mx: 6%; --my: 2%" aria-hidden="true">machine learning</span>
+            <span class="map-cluster" style="--x: 69%; --y: 5%; --mx: 52%; --my: 65%" aria-hidden="true">systems &amp; apps</span>
+            <ul>
+              <li><a href="#research" style="--x: 6%; --y: 17%; --mx: 4%; --my: 8%">Research</a></li>
+              <li><a href="#chat-model" style="--x: 14%; --y: 36%; --mx: 10%; --my: 18%">Group chat model</a></li>
+              <li><a href="#distillation" class="is-planned" style="--x: 5%; --y: 55%; --mx: 3%; --my: 28%">Distillation</a></li>
+              <li><a href="#predictor" class="is-planned" style="--x: 12%; --y: 74%; --mx: 11%; --my: 38%">League predictor</a></li>
+              <li><a href="#league-wrapped" style="--x: 41%; --y: 34%; --mx: 30%; --my: 48%">League Wrapped</a></li>
+              <li><a href="#uw-scavenger" style="--x: 44%; --y: 62%; --mx: 24%; --my: 57%">UW Scavenger</a></li>
+              <li><a href="#minecraft" style="--x: 69%; --y: 17%; --mx: 40%; --my: 68%">Minecraft server</a></li>
+              <li><a href="#steals" style="--x: 80%; --y: 36%; --mx: 62%; --my: 76%">Steals</a></li>
+              <li><a href="#bloons" style="--x: 67%; --y: 55%; --mx: 42%; --my: 83%">Bloons clone</a></li>
+              <li><a href="#poolpic" style="--x: 77%; --y: 74%; --mx: 60%; --my: 91%">PoolPic</a></li>
+            </ul>
+          </nav>
+          <h3 class="group" data-reveal>Systems and team projects</h3>
+          <article class="project" id="minecraft">
+            <div data-reveal>
+              <h4>Modded Minecraft server</h4>
+              <p class="meta">Oracle Cloud · Oracle Linux · Bash · SSH · June 2024 – present</p>
+            </div>
+            <p data-decode>I run a modded server for a community of 20+ players. It backs itself up every week, and a Bash watchdog checks it every 10 seconds and restarts it if it fails, which has kept uptime above 99%. When mod incompatibilities stopped people from joining, I fixed those too.</p>
+          </article>
+          <article class="project" id="bloons">
+            <div data-reveal>
+              <h4>Bloons Tower Defense clone</h4>
+              <p class="meta">Java · LibGDX · UML · June 2025 · <a href="https://github.com/kierukken/BloonsTowerDefenseRemake">GitHub</a></p>
+            </div>
+            <p data-decode>I led the design for a team of 4, and we shipped a game with 3 towers, 14 enemy tiers and 40 rounds in 6 weeks. I also wrote the code that joined everyone's modules into one playable game.</p>
+          </article>
+          <article class="project" id="uw-scavenger">
+            <div data-reveal>
+              <h4>UW Scavenger</h4>
+              <p class="meta">Hack the North 2024 · Python · Groq API · HTML/CSS · <a href="https://github.com/savirsingh/uw-scavenger-htn-2024">GitHub</a></p>
+            </div>
+            <p data-decode>My team of 4 built this scavenger hunt in 36 hours to help new students learn the Waterloo campus. I designed the interface and wrote the script that asks an LLM for riddle-style hints.</p>
+          </article>
+          <h3 class="group" data-reveal>Built with Claude Code</h3>
+          <article class="project" id="chat-model">
+            <div data-reveal>
+              <h4>Group chat model</h4>
+            </div>
+            <p data-decode>I fine-tuned Qwen 4B on 500K messages so it talks like me and my friends. It was just for fun.</p>
+          </article>
+          <article class="project" id="league-wrapped">
+            <div data-reveal>
+              <h4>League Wrapped</h4>
+            </div>
+            <p data-decode>It turns a player's year of League of Legends into a short video that makes fun of their stats. This one is mine.</p>
+            <figure data-reveal>
+              <video controls muted playsinline preload="none" width="540" height="960" poster="/src/assets/league-wrapped.webp" src="/src/assets/league-wrapped.mp4" aria-label="My 2026 League of Legends recap video, 54 seconds, no sound"></video>
+            </figure>
+          </article>
+          <article class="project" id="steals">
+            <div data-reveal>
+              <h4>Steals</h4>
+            </div>
+            <p data-decode>A desktop app that collects clearance deals from 39 stores, so the good ones are easy to find. It only runs on my computer for now.</p>
+            <figure data-reveal>
+              <img src="/src/assets/steals.webp" width="1386" height="700" loading="lazy" alt="Steals showing 1,874 clearance items sorted by biggest discount, with filters for size and category" />
+            </figure>
+          </article>
+          <article class="project" id="poolpic">
+            <div data-reveal>
+              <h4>PoolPic</h4>
+            </div>
+            <p data-decode>An easy way for friends to share photos with each other.</p>
+          </article>
+          <h3 class="group" data-reveal>Planned</h3>
+          <article class="project" id="distillation">
+            <div data-reveal>
+              <h4>Distillation</h4>
+              <p class="meta">Planned for this winter break</p>
+            </div>
+            <p data-decode>Training a small 125M model to imitate a 7B one, to learn how distillation works by doing it.</p>
+          </article>
+          <article class="project" id="predictor">
+            <div data-reveal>
+              <h4>League predictor</h4>
+              <p class="meta">Planned</p>
+            </div>
+            <p data-decode>Predicting which team wins a League of Legends game.</p>
+          </article>
+        </section>
+        <section id="skills">
+          <h2 data-spec="skills">Skills</h2>
+          <dl class="skills" data-reveal>
+            <div><dt>Languages</dt><dd>Python, Java, C, SQL</dd></div>
+            <div><dt>ML &amp; data</dt><dd>pandas, NumPy, scikit-learn, CleanLab, Matplotlib</dd></div>
+            <div><dt>Developer tools</dt><dd>Git, GitHub, Linux, Bash, SSH, Oracle Cloud Infrastructure (OCI), VS Code, PyCharm, Claude Code</dd></div>
+            <div><dt>Frameworks &amp; tools</dt><dd>LibGDX, Excel, Notion</dd></div>
+            <div><dt>Spoken</dt><dd>English (fluent), Mandarin Chinese (conversational)</dd></div>
+          </dl>
         </section>
       </main>
       <aside class="rail" aria-hidden="true"><div class="net-panel"></div></aside>

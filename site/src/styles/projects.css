@@ -1,0 +1,61 @@
+.map {
+  position: relative;
+  height: 340px;
+  margin: 24px 0 0;
+  border: 1px solid var(--faint);
+  font-size: 14px;
+  line-height: 1.4;
+}
+.map ul { list-style: none; margin: 0; padding: 0; }
+/* Points sit at --x/--y; phones, too narrow for that spread, use --mx/--my. */
+.map a,
+.map-cluster { position: absolute; left: var(--x); top: var(--y); white-space: nowrap; }
+.map a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px;
+  color: var(--ink);
+  text-decoration: none;
+}
+.map a::before {
+  content: '';
+  width: 8px;
+  height: 8px;
+  border: 1px solid var(--ink);
+  border-radius: 50%;
+  background: var(--ink);
+}
+.map a.is-planned { color: var(--dim); }
+.map a.is-planned::before { border: 1px dashed var(--dim); background: none; }
+.map a:hover { color: var(--acc); }
+.map a:hover::before { border-color: var(--acc); }
+.map a:not(.is-planned):hover::before { background: var(--acc); }
+.map a:focus-visible,
+.project a:focus-visible,
+.project video:focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
+.map-cluster { color: var(--pencil); }
+
+.group { margin: 72px 0 0; font: 400 16px/1.8 var(--mono); color: var(--dim); border-bottom: 1px solid var(--faint); }
+.project { margin-top: 40px; scroll-margin-top: 24px; }
+.project h4 { margin: 0; font-size: 20px; line-height: 1.4; font-weight: 700; }
+.project .meta { margin-bottom: 0; }
+.project p[data-decode] { margin: 12px 0; }
+.project figure { margin: 24px 0 0; }
+.project img,
+.project video { display: block; width: 100%; height: auto; border: 1px solid var(--faint); }
+.project video { max-width: 270px; background: var(--bg); }
+
+@media (max-width: 819px) {
+  .map { height: 460px; }
+  .map a,
+  .map-cluster { left: var(--mx); top: var(--my); }
+}
+
+.skills { margin: 0 0 96px; }
+.skills > div { display: grid; grid-template-columns: 20ch 1fr; gap: 0 16px; padding: 10px 0; border-top: 1px solid var(--faint); }
+.skills dt { color: var(--dim); }
+.skills dd { margin: 0; }
+@media (max-width: 819px) {
+  .skills > div { grid-template-columns: 1fr; }
+}
