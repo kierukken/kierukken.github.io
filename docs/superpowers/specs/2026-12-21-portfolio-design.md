@@ -156,7 +156,7 @@ Projects are points clustered by similarity; faint cluster labels; hover (deskto
 
 ### 7.8 Full project sections
 - **Distillation:** a big teacher network visibly compresses into a small student.
-- **USRI (with Dr. Milani):** confident learning on HateXplain. A scatter of labelled points; likely-mislabelled ones are flagged and recoloured.
+- **USRI (with Dr. Milani):** its own Research section between About and Projects. Kept simple at Charlie's request: résumé wording, one bar chart of the real flag rate per group (logistic regression, from the public repo), a link to the code. Says that a flag isn't proof of a wrong label.
 - **LoL predictor:** champion draft in, win-probability bar updates; mention the evolution from draft-based to live in-game.
 
 ### 7.9 Experience: training loss curve

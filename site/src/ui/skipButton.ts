@@ -8,7 +8,11 @@ export function mountSkipButton(root: HTMLElement): void {
   const btn = document.createElement('button');
   btn.type = 'button';
   btn.className = 'skip-btn';
-  btn.textContent = LABEL;
+  // Phones have room for "Skip" only (ui.css); the full label stays for screen readers.
+  const rest = document.createElement('span');
+  rest.className = 'skip-rest';
+  rest.textContent = LABEL.slice('Skip'.length);
+  btn.append('Skip', rest);
   const rendered = () => {
     btn.textContent = DONE;
     btn.disabled = true;
@@ -24,5 +28,8 @@ export function mountSkipButton(root: HTMLElement): void {
   });
   // Covers a skip fired from elsewhere (and runs at once if skip already happened).
   onSkip(rendered);
-  root.append(btn);
+  // Right after the section links, so keyboard users reach it before the page's own links.
+  const nav = root.querySelector('.section-index');
+  if (nav) nav.after(btn);
+  else root.append(btn);
 }

@@ -1,0 +1,32 @@
+.meta { margin: 0 0 24px; color: var(--dim); }
+.meta a, .chart-note a { color: var(--ink); text-underline-offset: 0.2em; }
+.meta a:hover { color: var(--acc); }
+.meta a:focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
+
+.chart { margin: 32px 0; }
+.chart table { width: 100%; border-collapse: collapse; line-height: 1.4; }
+.chart caption { text-align: left; padding-bottom: 12px; color: var(--ink); }
+.chart th { width: 1%; padding: 4px 16px 4px 0; font-weight: 400; text-align: left; color: var(--dim); }
+.chart td { padding: 4px 0; }
+/* The bar's track leaves room for the value after the longest bar. */
+.bar-row { display: flex; align-items: center; gap: 8px; }
+.bar {
+  flex: none;
+  width: calc((100% - 5ch) * var(--v) / 38);
+  height: 12px;
+  border-radius: 0 4px 4px 0;
+  background: var(--dim);
+  transform-origin: left;
+}
+.chart-note { margin-top: 12px; font-size: 14px; line-height: 1.6; color: var(--dim); }
+
+/* Waiting its turn; then it fades in and its bars grow in amber and settle, like new tokens do. */
+.reveal { transition: opacity 300ms ease-out; }
+.reveal .bar {
+  transition: transform 400ms ease-out, background-color 500ms ease-out;
+  transition-delay: calc(var(--i) * 50ms);
+}
+.reveal.is-waiting { opacity: 0; }
+.reveal.is-waiting .bar { transform: scaleX(0); }
+.reveal:not(.is-complete) .bar { background: var(--acc); }
+.reveal.is-instant, .reveal.is-instant .bar { transition: none; }

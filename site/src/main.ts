@@ -1,12 +1,5 @@
 import '@fontsource-variable/playfair/standard.css';
 import '@fontsource-variable/jetbrains-mono';
-import './styles/tokens.css';
-import './styles/base.css';
-import './styles/decode.css';
-import './styles/net.css';
-import './styles/spec.css';
-import './styles/ui.css';
-import './styles/intro.css';
 import { gsap } from 'gsap';
 import { isSkipped, onSkip, triggerSkip } from './core/skip.ts';
 import { prefersReducedMotion } from './core/motion.ts';
@@ -22,6 +15,7 @@ import { introSeen, markIntroSeen, openingMode, type OpeningMode } from './intro
 import { NameSampler } from './intro/nameSampler.ts';
 import { GESTURES, playOpening, type Dots } from './intro/opening.ts';
 import { introImage, letterOf, makeGrid, sampleTargets } from './intro/source.ts';
+import { Reveal } from './ui/reveal.ts';
 import { mountSkipButton } from './ui/skipButton.ts';
 
 /** Max wait for webfonts before body decoding starts anyway (fallback metrics are fine, just not ideal). */
@@ -127,6 +121,7 @@ async function init(): Promise<void> {
   const paras = [...document.querySelectorAll<HTMLElement>('[data-decode]')].map(
     (el, i) => new DecodeParagraph(el, { seed: i + 1 }),
   );
+  const reveals = [...document.querySelectorAll<HTMLElement>('[data-reveal]')].map((el) => new Reveal(el));
   const panelRoot = document.querySelector<HTMLElement>('.net-panel');
   const panel = panelRoot ? new NetPanel(panelRoot, { seed: 7 }) : null;
   const arcs = new ArcsOverlay();
@@ -150,7 +145,7 @@ async function init(): Promise<void> {
   const { heroCue } = playOpening({ mode, name, makeDots: (onLost) => makeDots(name, onLost) });
   startHero(specLines, heroCue);
   const director = createDirector(paras, {
-    headings: specLines.filter((l) => !isHero(l)).map((l) => l.line),
+    headings: [...specLines.filter((l) => !isHero(l)).map((l) => l.line), ...reveals],
     hero: specLines.filter(isHero).map((l) => l.line),
   });
 

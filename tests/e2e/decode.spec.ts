@@ -92,11 +92,11 @@ test('section index and skip are reachable by keyboard with an amber focus ring'
   await page.goto('/');
   await expect(page.getByRole('button', { name: 'Skip to output' })).toBeVisible();
   const order: string[] = [];
-  for (let i = 0; i < 3; i++) {
+  for (let i = 0; i < 4; i++) {
     await page.keyboard.press('Tab');
     order.push(await page.evaluate(() => document.activeElement?.textContent ?? ''));
   }
-  expect(order).toEqual(['About', 'Projects', 'Skip to output']);
+  expect(order).toEqual(['About', 'Research', 'Projects', 'Skip to output']);
   const ring = await page.evaluate(() => {
     const s = getComputedStyle(document.activeElement!);
     return `${s.outlineStyle} ${s.outlineColor}`;
@@ -220,11 +220,11 @@ test('blocks generate one at a time and all finish by the end of the page, with 
     w.__early = [];
     const tick = () => {
       // Every block before one that has text must itself be finished.
-      const blocks = [...document.querySelectorAll('.hero-line, h2[data-spec], p[data-decode]')];
-      const started = blocks.map((b) => !!b.querySelector('.decode-layer .tok, .spec-layer .spec-tok'));
+      const blocks = [...document.querySelectorAll('.hero-line, h2[data-spec], p[data-decode], [data-reveal]')];
+      const started = blocks.map((b) => b.matches('.reveal:not(.is-waiting)') || !!b.querySelector('.decode-layer .tok, .spec-layer .spec-tok'));
       const last = started.lastIndexOf(true);
       blocks.slice(0, Math.max(0, last)).forEach((b, i) => {
-        if (!b.matches('.is-final, [data-text-final]')) w.__early.push(`${last} started before ${i} finished`);
+        if (!b.matches('.is-final, [data-text-final], .reveal.is-complete')) w.__early.push(`${last} started before ${i} finished`);
       });
       requestAnimationFrame(tick);
     };
@@ -234,6 +234,7 @@ test('blocks generate one at a time and all finish by the end of the page, with 
   await scrollToFrac(page, '#next p[data-decode]', 0); // as far as the page goes
   const paras = await page.locator('p[data-decode]').all();
   for (const p of paras) await expect(p).toHaveClass(/is-final/, { timeout: 12000 });
+  await expect(page.locator('.reveal:not(.is-complete)')).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as { __early: string[] }).__early)).toEqual([]);
   await expect(page.locator(info.project.name === 'desktop' ? '.net-panel' : '.net-strip')).toBeInViewport({ ratio: 1 });
 });
@@ -247,4 +248,32 @@ test('the net stays beside the reader all the way down a long page', async ({ pa
     await expect.poll(() => page.evaluate(() => scrollY)).toBe(y);
     await expect(net).toBeInViewport({ ratio: 1 });
   }
+});
+
+test('research: read in order, the chart waits for the text above it, then shows the real numbers', async ({ page }) => {
+  await page.goto('/');
+  await scrollToFrac(page, '#research .meta', 0.3);
+  const chart = page.locator('#research figure');
+  const intro = page.locator('#research p[data-decode]').first();
+  await expect(intro.locator('.decode-layer .tok').first()).toBeAttached({ timeout: 15000 });
+  await expect(chart).toHaveClass(/is-waiting/);
+  await expect(intro).toHaveClass(/is-final/, { timeout: 12000 });
+  await scrollToFrac(page, '#research figure', 0.2);
+  await expect(chart).toHaveClass(/is-complete/, { timeout: 5000 });
+  await page.waitForTimeout(600); // colours settle
+  await page.screenshot({ path: `test-results/screens/${test.info().project.name}-research.png` });
+  const rows = await chart.locator('tr').evaluateAll((trs) =>
+    trs.map((tr) => ({ text: tr.querySelector('td')!.textContent!, w: tr.querySelector('.bar')!.getBoundingClientRect().width })),
+  );
+  expect(rows).toHaveLength(10);
+  // Bars are drawn to scale from zero.
+  for (const r of rows) expect(r.w / rows[0].w).toBeCloseTo(parseInt(r.text) / 38, 1);
+});
+test('the fixed buttons never overlap and the page never scrolls sideways', async ({ page }) => {
+  await page.goto('/');
+  const nav = (await page.locator('.section-index').boundingBox())!;
+  const skip = (await page.locator('.skip-btn').boundingBox())!;
+  expect(nav.x + nav.width <= skip.x || nav.y + nav.height <= skip.y).toBe(true);
+  await page.locator('.skip-btn').click();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });

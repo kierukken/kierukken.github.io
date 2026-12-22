@@ -13,6 +13,7 @@
 }
 
 .skip-btn {
+  white-space: pre;
   position: fixed;
   right: 24px;
   bottom: 24px;
@@ -54,6 +55,15 @@
     padding: 10px 12px;
   }
   .skip-btn { right: 12px; bottom: 32px; }
+  .skip-rest {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  /* Nothing left to skip: make room for the section links. */
+  .skip-btn:disabled { opacity: 0; pointer-events: none; }
   .section-index {
     left: 12px;
     right: auto;

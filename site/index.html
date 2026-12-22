@@ -4,6 +4,7 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Charlie Qiu</title>
+    <link rel="stylesheet" href="/src/styles/index.css" />
     <style>
       .opening-pending h1 { color: transparent; }
     </style>
@@ -23,6 +24,7 @@
   <body>
     <nav class="section-index" aria-label="Sections">
       <a href="#about">About</a>
+      <a href="#research">Research</a>
       <a href="#next">Projects</a>
     </nav>
     <div class="page">
@@ -36,6 +38,32 @@
           <h2 data-spec="about">About</h2>
           <p data-decode>I'm a second-year Computer Science student at Western, minoring in Math. What pulled me in was how powerful these models are, and I wanted to know why. Now I run them on my own machine and read up on ideas like speculative decoding and LoRA.</p>
           <p data-decode>Last summer I did research with Prof. Mostafa Milani on finding likely mislabeled posts in a hate speech dataset. Away from the keyboard it's tennis, badminton, Formula 1, video games and anime.</p>
+        </section>
+        <section id="research">
+          <h2 data-spec="research">Research</h2>
+          <p class="meta" data-reveal>Undergraduate Research Intern (USRI), Machine Learning<br />Western University · May – Aug. 2026<br />Supervised by Prof. Mostafa Milani</p>
+          <p data-decode>I used Confident Learning to flag likely mislabeled posts in HateXplain, a dataset of 19K+ posts labeled by 3 annotators each. Then I compared how often posts were flagged across 10 targeted groups.</p>
+          <figure class="chart" data-reveal>
+            <table>
+              <caption>Posts flagged as likely mislabeled, by targeted group</caption>
+              <tbody>
+                <tr><th scope="row">Caucasian</th><td><div class="bar-row" style="--v: 38; --i: 0"><span class="bar"></span>38%</div></td></tr>
+                <tr><th scope="row">Refugee</th><td><div class="bar-row" style="--v: 33; --i: 1"><span class="bar"></span>33%</div></td></tr>
+                <tr><th scope="row">Homosexual</th><td><div class="bar-row" style="--v: 31; --i: 2"><span class="bar"></span>31%</div></td></tr>
+                <tr><th scope="row">Asian</th><td><div class="bar-row" style="--v: 31; --i: 3"><span class="bar"></span>31%</div></td></tr>
+                <tr><th scope="row">Islam</th><td><div class="bar-row" style="--v: 28; --i: 4"><span class="bar"></span>28%</div></td></tr>
+                <tr><th scope="row">Women</th><td><div class="bar-row" style="--v: 27; --i: 5"><span class="bar"></span>27%</div></td></tr>
+                <tr><th scope="row">Arab</th><td><div class="bar-row" style="--v: 23; --i: 6"><span class="bar"></span>23%</div></td></tr>
+                <tr><th scope="row">African</th><td><div class="bar-row" style="--v: 22; --i: 7"><span class="bar"></span>22%</div></td></tr>
+                <tr><th scope="row">Hispanic</th><td><div class="bar-row" style="--v: 21; --i: 8"><span class="bar"></span>21%</div></td></tr>
+                <tr><th scope="row">Jewish</th><td><div class="bar-row" style="--v: 18; --i: 9"><span class="bar"></span>18%</div></td></tr>
+              </tbody>
+            </table>
+            <figcaption class="chart-note">Logistic regression results. Group names come from the dataset. A flag means a label is worth a second look, not that it's wrong.</figcaption>
+          </figure>
+          <p data-decode>Flag rates ranged from 18% to 38% depending on the group. Posts where annotators split 2–1 were flagged up to 3× as often as unanimous ones, but even unanimous posts ranged from 10% to 33%.</p>
+          <p data-decode>The gap held across logistic regression, SVM and fine-tuned DistilBERT. A major driver was each group's mix of hate and offensive labels. I presented the findings in a research poster.</p>
+          <p class="meta" data-reveal>Python · pandas · scikit-learn · CleanLab<br /><a href="https://github.com/kierukken/group-conditional-confident-learning">Code and results on GitHub</a></p>
         </section>
         <section id="next">
           <h2 data-spec="projects">Selected projects</h2>
