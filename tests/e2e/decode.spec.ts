@@ -41,7 +41,7 @@ test('About is written without scrolling and ends with exact text', async ({ pag
 });
 test('skip renders everything final at once', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Skip to output' }).click();
+  await page.getByRole('button', { name: 'Read the output' }).click();
   for (const p of await page.locator('p[data-decode]').all())
     expect(await p.locator('.decode-layer').textContent()).toBe(await p.locator('.sr-text').textContent());
   await expect(page.locator('.tok-rej')).toHaveCount(0);
@@ -78,31 +78,31 @@ test('content exists without JavaScript', async ({ browser }) => {
 test('skip pressed while a struck draft lingers leaves no struck word behind', async ({ page }) => {
   await page.goto('/');
   await expect(page.locator('.decode-layer .tok-rej').first()).toBeAttached({ timeout: 15000 });
-  await page.getByRole('button', { name: 'Skip to output' }).click();
+  await page.getByRole('button', { name: 'Read the output' }).click();
   await expect(page.locator('.tok-rej')).toHaveCount(0);
   await expect(page.locator('.spec-tok.is-struck')).toHaveCount(0);
   for (const p of await page.locator('p[data-decode]').all())
     expect(await p.locator('.decode-layer').textContent()).toBe(await p.locator('.sr-text').textContent());
-  await expect(page.getByRole('button', { name: 'Output rendered' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Generate it again' })).toBeVisible();
 });
 test('section index and skip are reachable by keyboard with an amber focus ring', async ({ page }, info) => {
   // Phones show the links that matter most.
   const links = info.project.name === 'mobile' ? ['Research', 'Projects', 'Contact'] : ['About', 'Research', 'Projects', 'Skills', 'Contact'];
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Skip to output' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Read the output' })).toBeVisible();
   const order: string[] = [];
   for (let i = 0; i <= links.length; i++) {
     await page.keyboard.press('Tab');
     order.push(await page.evaluate(() => document.activeElement?.textContent ?? ''));
   }
-  expect(order).toEqual([...links, 'Skip to output']);
+  expect(order).toEqual([...links, 'Read the output']);
   const ring = await page.evaluate(() => {
     const s = getComputedStyle(document.activeElement!);
     return `${s.outlineStyle} ${s.outlineColor}`;
   });
   expect(ring).toBe('solid rgb(255, 176, 0)');
   await page.keyboard.press('Enter');
-  await expect(page.getByRole('button', { name: 'Output rendered' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Generate it again' })).toBeVisible();
 });
 const HERO_FINAL = ["I'm interested in AI.", 'CS at Western · looking for a 2027 co-op.'];
 const LEFTOVER = '.hero .is-struck, .hero .is-draft, .hero .spec-ghosts, .hero .is-dissolving';
@@ -163,7 +163,9 @@ test('the About heading has text whenever its first paragraph has tokens', async
 // Final review #2: finished text can be selected with the mouse; Ctrl+A copies each paragraph once.
 test('drag-selecting a finished paragraph selects its text; select-all has each paragraph once', async ({ page }) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Skip to output' }).click();
+  await page.getByRole('button', { name: 'Read the output' }).click();
+  await expect(page.locator('html')).toHaveClass(/output/);
+  await expect(page.locator('html')).not.toHaveClass(/sweeping/, { timeout: 5000 });
   const dragSpec = async (id: string, final: string) => {
     const line = page.locator(`[data-spec="${id}"]`);
     await line.scrollIntoViewIfNeeded();

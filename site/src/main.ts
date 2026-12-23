@@ -16,7 +16,7 @@ import { NameSampler } from './intro/nameSampler.ts';
 import { GESTURES, playOpening, type Dots } from './intro/opening.ts';
 import { introImage, letterOf, makeGrid, sampleTargets } from './intro/source.ts';
 import { Reveal } from './ui/reveal.ts';
-import { mountSkipButton } from './ui/skipButton.ts';
+import { mountView } from './ui/view.ts';
 
 /** Max wait for webfonts before body decoding starts anyway (fallback metrics are fine, just not ideal). */
 const FONT_WAIT_MS = 1000;
@@ -140,13 +140,14 @@ async function init(): Promise<void> {
   }
   // Skip pressed before the director exists (fonts still loading) still renders every paragraph.
   onSkip(() => paras.forEach((p) => p.state !== 'done' && p.complete()));
-  mountSkipButton(document.body);
+  let lenis: ReturnType<typeof initScroll>['lenis'] = null;
+  mountView(() => lenis);
 
   // Wait (capped) for webfonts so nothing reflows mid-animation. Budget: tagline and first
   // paragraph within 5 s of a first load, even with slow fonts.
   if (!prefersReducedMotion() && !isSkipped()) await Promise.race([fontsReady(), gesture]);
   await shown();
-  initScroll();
+  ({ lenis } = initScroll());
   let mode = currentMode(name, hurried);
   // Dots are cut from the real letterforms: with the fallback font they'd be the wrong shape and place.
   if (mode === 'full' && !document.fonts?.check('900 16px "Playfair Variable"')) mode = 'name';

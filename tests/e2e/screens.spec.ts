@@ -73,8 +73,8 @@ test('About done', async ({ page }, info) => {
 
 test('after skip', async ({ page }, info) => {
   await page.goto('/');
-  await page.getByRole('button', { name: 'Skip to output' }).click();
-  await expect(page.getByRole('button', { name: 'Output rendered' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Read the output' }).click();
+  await expect(page.getByRole('button', { name: 'Generate it again' })).toBeVisible();
   await shoot(page, info, 'after-skip');
 });
 
