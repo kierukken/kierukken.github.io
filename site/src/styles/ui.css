@@ -89,3 +89,11 @@
   .spec-hud,
   .net-strip { font-size: 14px; }
 }
+
+/* Contact, first thing under the tagline. Plain links: nobody waits for these to be written. */
+.hero-links { display: flex; flex-wrap: wrap; gap: 4px 28px; list-style: none; margin: 24px 0 0; padding: 0; transition: opacity 300ms ease-out; }
+.hero-links a { display: inline-block; padding: 6px 0; color: var(--ink); text-underline-offset: 0.3em; }
+.hero-links a:hover { color: var(--acc); }
+.hero-links a:focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
+.intro-on .hero-links { opacity: 0; } /* the portrait has the screen to itself */
+.intro-on .hero-links:focus-within { opacity: 1; }

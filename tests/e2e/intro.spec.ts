@@ -252,3 +252,11 @@ test('the name copies cleanly while it is being sampled', async ({ page }) => {
   });
   expect(text).toBe('Charlie Qiu');
 });
+test('contact links wait for the portrait, then show', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveClass(/intro-on/);
+  await expect(page.locator('.hero-links')).toHaveCSS('opacity', '0');
+  await expect(page.locator('html')).toHaveClass(/intro-on/); // still the portrait's turn
+  await expect(page.locator('html')).not.toHaveClass(/intro-on/, { timeout: 5000 });
+  await expect(page.locator('.hero-links')).toHaveCSS('opacity', '1');
+});

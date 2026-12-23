@@ -371,3 +371,17 @@ test('contact: every way to reach me works, and the resume downloads', async ({ 
   await page.waitForTimeout(200);
   await page.screenshot({ path: `test-results/screens/${info.project.name}-education.png` });
 });
+
+test('contact links are on the first screen without waiting for the writing', async ({ page }) => {
+  await page.goto('/');
+  const links = page.locator('.hero-links a');
+  await expect(links).toHaveText(['charlieqiuwork@gmail.com', 'Résumé', 'GitHub', 'LinkedIn']);
+  expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual([
+    'mailto:charlieqiuwork@gmail.com',
+    '/Charlie_Qiu_Resume.pdf',
+    'https://github.com/kierukken',
+    'https://www.linkedin.com/in/charlieqiu1/',
+  ]);
+  await expect(links.last()).toBeInViewport({ ratio: 1 });
+  await expect(page.locator('.hero-links')).toHaveCSS('opacity', '1');
+});

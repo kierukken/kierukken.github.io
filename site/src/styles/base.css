@@ -56,7 +56,7 @@ h1, h2 {
 h1 { font-size: clamp(56px, 9vw, 120px); }
 h2 { font-size: clamp(36px, 5vw, 56px); margin: 96px 0 24px; }
 
-.hero { padding: 18vh 0 12vh; }
+.hero { padding: 18vh 0 8vh; }
 .hero-line { margin: 16px 0 0; color: var(--dim); }
 /* Room above the tagline for the stacked draft guesses (.spec-ghosts), clear of the name's baseline. */
 .hero h1 + .hero-line { margin-top: 56px; }
