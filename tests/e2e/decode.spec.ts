@@ -204,7 +204,7 @@ test('drag-selecting a finished paragraph selects its text; select-all has each 
     expect(all.split(text).length - 1).toBe(1);
 });
 
-test('the first two screens are written ahead, two blocks at a time, without scrolling', async ({ page }, info) => {
+test('the first three screens are written ahead, two blocks at a time, without scrolling', async ({ page }, info) => {
   await page.addInitScript(() => {
     const w = window as unknown as { __max: number };
     w.__max = 0;
@@ -219,38 +219,64 @@ test('the first two screens are written ahead, two blocks at a time, without scr
   const animated = page.locator('p[data-decode]:not(.fill-wait)');
   await expect(page.locator('p.fill-wait').first()).toBeAttached({ timeout: 5000 });
   const t0 = Date.now();
-  expect(await animated.count()).toBeGreaterThanOrEqual(3);
-  for (const p of await animated.all()) await expect(p).toHaveClass(/is-final/, { timeout: 15000 });
+  expect(await animated.count()).toBeGreaterThanOrEqual(5);
+  for (const p of await animated.all()) await expect(p).toHaveClass(/is-final/, { timeout: 20000 });
   console.log(`AHEAD ${info.project.name}: ${await animated.count()} paragraphs in ${Date.now() - t0} ms`);
   expect(await page.evaluate(() => scrollY)).toBe(0);
   expect(await page.evaluate(() => (window as unknown as { __max: number }).__max)).toBe(2);
 });
-test('a reader who scrolls straight away never sees a blank line for long', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('p.fill-wait').first()).toBeAttached({ timeout: 5000 });
-  await page.evaluate(() => {
-    const w = window as unknown as { __blank: Record<string, number>; __worst: number };
-    w.__blank = {};
-    w.__worst = 0;
-    const tick = (now: number) => {
-      // Text in the upper half of the screen must be there.
-      document.querySelectorAll('h2, p[data-decode]').forEach((b, i) => {
-        const r = b.getBoundingClientRect();
-        const inView = r.top > 0 && r.top < innerHeight * 0.5;
-        const empty = !b.querySelector('.decode-layer .tok, .spec-layer .spec-tok') || getComputedStyle(b).opacity === '0';
-        if (!inView || !empty) return void delete w.__blank[i];
-        w.__blank[i] ??= now;
-        w.__worst = Math.max(w.__worst, now - w.__blank[i]);
-      });
+for (const [pace, px] of [['reading', 5], ['hurrying', 30]] as const)
+  test(`scrolling (${pace}): the first screens are always written, in order, never popped in`, async ({ page }, info) => {
+    test.setTimeout(60000);
+    await page.addInitScript(() => {
+      type Row = { start: number; end: number; prevShare: number; seen: boolean; blank: number };
+      const rows: Row[] = [];
+      (window as unknown as { __rows: Row[] }).__rows = rows;
+      let last = 0;
+      const tick = (now: number) => {
+        const paras = [...document.querySelectorAll('p[data-decode]:not(.fill-wait):not(.fill-in)')];
+        const share = (p: Element) => p.matches('.is-final') ? 1 : p.querySelectorAll('.decode-layer .tok').length / (p.querySelectorAll('.decode-sizer .tok').length || 1);
+        if (document.querySelector('p.fill-wait, p.fill-in'))
+          paras.forEach((p, i) => {
+            const r = p.getBoundingClientRect();
+            const on = r.bottom > 0 && r.top < innerHeight;
+            const s = share(p);
+            const row = (rows[i] ??= { start: 0, end: 0, prevShare: 1, seen: false, blank: 0 });
+            if (s > 0 && !row.start) {
+              row.start = now;
+              row.seen = on;
+              row.prevShare = i ? share(paras[i - 1]) : 1;
+            }
+            if (s === 1 && !row.end) { row.end = now; row.seen &&= on; }
+            if (s === 0 && r.top > 0 && r.top < innerHeight * 0.6 && scrollY > 0) row.blank += now - last;
+          });
+        last = now;
+        requestAnimationFrame(tick);
+      };
       requestAnimationFrame(tick);
-    };
-    requestAnimationFrame(tick);
+    });
+    await page.goto('/');
+    await expect(page.locator('p.fill-wait').first()).toBeAttached({ timeout: 5000 });
+    await page.waitForTimeout(pace === 'reading' ? 4000 : 0);
+    await page.evaluate((step) => new Promise<void>((done) => {
+      const go = () => {
+        const y = scrollY;
+        scrollBy({ top: step, behavior: 'instant' });
+        if (scrollY === y) done();
+        else setTimeout(go, 16);
+      };
+      go();
+    }), px);
+    const rows = await page.evaluate(() => (window as unknown as { __rows: { start: number; end: number; prevShare: number; seen: boolean; blank: number }[] }).__rows);
+    console.log(`SCROLL ${info.project.name} ${pace}: ` + rows.map((r) => `${Math.round(r.end - r.start)}ms${r.seen ? '' : ' off'} blank ${Math.round(r.blank)}`).join(' | '));
+    for (const r of rows) {
+      if (r.seen) expect(r.end - r.start).toBeGreaterThan(300); // written, not popped in
+      expect(r.prevShare).toBeGreaterThanOrEqual(0.5);
+      expect(r.blank).toBeLessThan(2500);
+    }
+    await expect(page.locator('.fill-wait, .reveal.is-waiting')).toHaveCount(0);
+    for (const p of await page.locator('p[data-decode]').all()) await expect(p).toHaveClass(/is-final/);
   });
-  await scrollToFrac(page, '#contact dl', 0); // as far as the page goes
-  expect(await page.evaluate(() => (window as unknown as { __worst: number }).__worst)).toBeLessThan(100);
-  await expect(page.locator('.fill-wait, .reveal.is-waiting')).toHaveCount(0);
-  for (const p of await page.locator('p[data-decode]').all()) await expect(p).toHaveClass(/is-final/);
-});
 
 test('the net stays beside the reader all the way down a long page', async ({ page }, info) => {
   await page.goto('/');

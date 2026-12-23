@@ -1,42 +1,23 @@
 import { isSkipped, onSkip } from '../core/skip.ts';
 import { prefersReducedMotion } from '../core/motion.ts';
-import { getVelocity } from '../core/scroll.ts';
 import type { DecodeParagraph, ParaState } from './paragraph.ts';
 
-export type Geo = {
-  /** Relative to the viewport. */
-  top: number;
-  bottom: number;
-  vh: number;
-  scrollY: number;
-  velocity: number;
-};
-export type Action = 'start' | 'hurry' | 'complete' | 'none';
+export type Action = 'start' | 'complete' | 'none';
 
-/** Text in the first screens is generated in front of the reader; everything below just fades in. */
-export const ANIMATED_SCREENS = 2;
+/** Text in the first screens (the hero, then two more) is generated in front of the reader; everything
+ *  below just fades in. */
+export const ANIMATED_SCREENS = 3;
 /** The next block starts once the one being written is this far along: two at a time, never more. */
 export const OVERLAP_AT = 0.5;
-/** Scrolling faster than this (px/s) is a flick: what is generating completes. */
-export const FLICK_VELOCITY = 3000;
-/** A reader who has scrolled a block this far up shouldn't wait for it: it fills in at once. */
-export const FILL_LINE = 0.6;
-/** A block being written this far up is being read or about to leave: finish it quickly. */
-export const HURRY_LINE = 0.3;
+/** A reader looking at a blank this far up the screen is ahead of the writing: what comes before it speeds up. */
+export const CATCH_UP_LINE = 0.6;
 
-/** Pure rules; first match wins. Text never disappears again once written. */
-export function decideAction(state: ParaState, g: Geo): Action {
+/** Pure rules. On screen, text is always written, never popped in; it is only finished out of sight. */
+export function decideAction(state: ParaState, g: { bottom: number }): Action {
   if (state === 'done') return 'none';
   if (g.bottom < 0) return 'complete';
-  if (state === 'generating') {
-    if (Math.abs(g.velocity) > FLICK_VELOCITY) return 'complete';
-    return g.top < g.vh * HURRY_LINE ? 'hurry' : 'none';
-  }
-  if (g.scrollY > 0 && g.top < g.vh * FILL_LINE) return 'complete';
-  return isAnimated(g) ? 'start' : 'none';
+  return state === 'idle' ? 'start' : 'none';
 }
-
-const isAnimated = (g: Pick<Geo, 'top' | 'scrollY' | 'vh'>) => g.top + g.scrollY < g.vh * ANIMATED_SCREENS;
 
 /** A speculative line (hero tagline or section heading) as the director sees it. */
 export type SpecLike = {
@@ -84,7 +65,6 @@ export function createDirector(
     if (finished) return;
     const vh = window.innerHeight;
     const scrollY = window.scrollY;
-    const velocity = getVelocity();
     unseen = unseen.filter((el) => {
       if (el.getBoundingClientRect().top >= vh) return true;
       el.classList.replace('fill-wait', 'fill-in');
@@ -97,26 +77,28 @@ export function createDirector(
     // Open while the next block may start: the hero is on its last line, and every block before is half written.
     let open = writing === 0 || (writing === 1 && hero[hero.length - 1].state === 'generating');
     let firstIdle: Element | null = null;
+    const inHand: DecodeParagraph[] = [];
     for (const b of blocks) {
       const before = 'para' in b ? b.para.state : b.line.state;
       if (before === 'done') continue;
       const el = elOf(b);
       const r = el.getBoundingClientRect();
-      const action = decideAction(before, { top: r.top, bottom: r.bottom, vh, scrollY, velocity });
+      const action = decideAction(before, r);
       if (action === 'complete') {
         ('para' in b ? b.para : b.line).complete();
-        if (before === 'idle') el.classList.add('fill-in');
         continue;
       }
       if (action === 'start' && open && writing < 2) {
         if ('para' in b) void b.para.generate('full');
         else void b.line.play();
-      } else if (action === 'hurry' && 'para' in b) b.para.hurry();
+      }
       if ('para' in b ? b.para.state === 'idle' : b.line.state === 'idle') {
         firstIdle ??= el;
+        if (scrollY > 0 && r.top < vh * CATCH_UP_LINE) inHand.forEach((p) => p.hurry());
         open = false;
       } else if ('para' in b ? b.para.state !== 'done' : isPending(b.line)) {
         writing++;
+        if ('para' in b) inHand.push(b.para);
         if (!('para' in b) || b.para.progress < OVERLAP_AT) open = false;
       }
     }

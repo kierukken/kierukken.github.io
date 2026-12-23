@@ -267,15 +267,11 @@ export class DecodeParagraph {
     return tok;
   }
 
-  private showToken(i: number, animate: boolean): void {
+  private showToken(i: number): void {
     const tok = this.makeTok(i);
     this.layer.append(tok);
     this.tokEls[i] = tok;
     this.shown++;
-    if (!animate) {
-      tok.classList.add('is-done', 'is-gone');
-      return;
-    }
     tok.classList.add('is-current');
     this.after(T.boxGreyAtMs, () => {
       tok.classList.remove('is-current');
@@ -320,7 +316,7 @@ export class DecodeParagraph {
     };
     if (fast) {
       emit();
-      for (const i of indices) this.showToken(i, false);
+      for (const i of indices) this.showToken(i);
       return;
     }
     const base = T.layerMs * T.layers;
@@ -330,13 +326,13 @@ export class DecodeParagraph {
         const isRejSlot = pass.rejected && idx === last;
         const delay = j * T.staggerMs;
         if (!isRejSlot) {
-          if (delay === 0) this.showToken(idx, true);
-          else this.reveal(delay, () => this.showToken(idx, true));
+          if (delay === 0) this.showToken(idx);
+          else this.reveal(delay, () => this.showToken(idx));
           return;
         }
         const draft = () => {
           this.showRejected(this.tokens[idx], rng);
-          this.reveal(T.replaceDelayMs, () => this.showToken(idx, true));
+          this.reveal(T.replaceDelayMs, () => this.showToken(idx));
         };
         if (delay === 0) draft();
         else this.reveal(delay, draft);

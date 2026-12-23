@@ -1,32 +1,15 @@
 import { beforeEach, afterEach, expect, test, vi } from 'vitest';
 
-let velocity = 0;
-vi.mock('../../site/src/core/scroll.ts', () => ({ getVelocity: () => velocity }));
-
 import { decideAction, createDirector } from '../../site/src/decode/director.ts';
 import { triggerSkip, resetSkipForTests } from '../../site/src/core/skip.ts';
 import type { DecodeParagraph, ParaState } from '../../site/src/decode/paragraph.ts';
 
-const g = (top: number, bottom: number, scrollY = 0, velocity = 0) => ({ top, bottom, vh: 900, scrollY, velocity });
-
-test('the first two screens start by themselves, read or not; below that nothing is animated', () => {
-  expect(decideAction('idle', g(1700, 1900))).toBe('start');
-  expect(decideAction('idle', g(1900, 2100))).toBe('none');
-  expect(decideAction('idle', g(700, 900, 1000))).toBe('start');
-  expect(decideAction('idle', g(700, 900, 1200))).toBe('none');
-});
-test('text the reader has scrolled to, or past, never makes them wait', () => {
-  expect(decideAction('idle', g(500, 700, 300))).toBe('complete');
-  expect(decideAction('idle', g(500, 700, 0))).toBe('start'); // the page just opened: nothing to catch up with
-  for (const s of ['idle', 'generating'] as ParaState[]) expect(decideAction(s, g(-600, -20, 900))).toBe('complete');
-});
-test('text being written speeds up near the top and completes on a flick', () => {
-  expect(decideAction('generating', g(250, 450, 500))).toBe('hurry');
-  expect(decideAction('generating', g(300, 500, 500))).toBe('none');
-  for (const v of [4000, -4000]) expect(decideAction('generating', g(400, 600, 500, v))).toBe('complete');
-});
-test('finished text stays, wherever the reader goes', () => {
-  for (const top of [-900, 100, 5000]) expect(decideAction('done', g(top, top + 100, 500, -300))).toBe('none');
+test('a block waits its turn on screen, and is finished only once it has left the top', () => {
+  for (const s of ['idle', 'generating'] as ParaState[]) {
+    expect(decideAction(s, { bottom: -20 })).toBe('complete');
+    expect(decideAction(s, { bottom: 40 })).toBe(s === 'idle' ? 'start' : 'none');
+  }
+  for (const bottom of [-900, 100, 5000]) expect(decideAction('done', { bottom })).toBe('none');
 });
 
 function fake(top: number, state: ParaState = 'idle') {
@@ -65,7 +48,6 @@ beforeEach(() => {
   resetSkipForTests();
   document.body.textContent = '';
   scrolled(0);
-  velocity = 0;
   window.location.hash = '';
   Object.defineProperty(window, 'innerHeight', { value: 900, configurable: true });
 });
@@ -114,8 +96,8 @@ test('the page starts writing while the last hero line is still going, not befor
   expect(two.play).not.toHaveBeenCalled(); // main.ts plays the hero
   d.destroy();
 });
-test('text below the first two screens is written at once and fades in when it comes on screen', () => {
-  const p = fake(2000), h = fakeLine(3000);
+test('text below the first three screens is written at once and fades in when it comes on screen', () => {
+  const p = fake(2800), h = fakeLine(3500);
   const d = createDirector([p], { headings: [h] });
   for (const b of [p, h]) {
     expect(b.state).toBe('done');
@@ -128,16 +110,42 @@ test('text below the first two screens is written at once and fades in when it c
   expect(p.generate).not.toHaveBeenCalled();
   d.destroy();
 });
-test('a reader who outruns the writing gets the text filled in', () => {
-  const a = fake(600), b = fake(900);
-  const d = createDirector([a, b]);
+test('a reader who scrolls ahead still sees each block written in turn, just faster', () => {
+  const a = fake(600), b = fake(900), c = fake(1100);
+  const d = createDirector([a, b, c]);
+  d.update();
+  expect(a.hurry).not.toHaveBeenCalled();
   scrolled(500);
   at(a, 100);
-  at(b, 400);
+  at(b, 400); // blank, and where the reader is looking
+  at(c, 600);
   d.update();
   expect(a.hurry).toHaveBeenCalled();
-  expect(b.complete).toHaveBeenCalled();
-  expect(b.el.className).toBe('fill-in');
+  for (const p of [a, b, c]) expect(p.complete).not.toHaveBeenCalled();
+  a.progress = 0.5;
+  d.update();
+  expect(b.state).toBe('generating');
+  expect(c.state).toBe('idle');
+  expect(b.hurry).not.toHaveBeenCalled(); // c is still low on the screen
+  d.destroy();
+});
+test('text being written near the top keeps its pace when nothing is waiting', () => {
+  const a = fake(600);
+  const d = createDirector([a]);
+  scrolled(500);
+  at(a, 50);
+  d.update();
+  expect(a.hurry).not.toHaveBeenCalled();
+  expect(a.complete).not.toHaveBeenCalled();
+  d.destroy();
+});
+test('shrinking the window leaves nothing unwritten', () => {
+  const a = fake(100, 'done'), b = fake(2600);
+  const d = createDirector([a, b]);
+  b.state = 'idle';
+  Object.defineProperty(window, 'innerHeight', { value: 400, configurable: true });
+  d.update();
+  expect(b.state).toBe('generating');
   d.destroy();
 });
 test('charts wait to be on screen, and for the text above to have started; they hold nothing up', () => {
