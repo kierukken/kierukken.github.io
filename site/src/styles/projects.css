@@ -46,12 +46,6 @@
 .project video { display: block; width: 100%; height: auto; border: 1px solid var(--faint); }
 .project video { max-width: 270px; background: var(--bg); }
 
-@media (max-width: 819px) {
-  .map { height: 460px; }
-  .map a,
-  .map-cluster { left: var(--mx); top: var(--my); }
-}
-
 .skills { margin: 0; }
 #contact { padding-bottom: 96px; }
 .skills > div { display: grid; grid-template-columns: 20ch 1fr; gap: 0 16px; padding: 10px 0; border-top: 1px solid var(--faint); }
@@ -62,4 +56,11 @@
 .skills a:focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
 @media (max-width: 819px) {
   .skills > div { grid-template-columns: 1fr; }
+}
+
+/* Narrow columns, tablets included: the tall arrangement, so labels don't collide. */
+@media (max-width: 1100px) {
+  .map { height: 460px; }
+  .map a,
+  .map-cluster { left: var(--mx); top: var(--my); }
 }

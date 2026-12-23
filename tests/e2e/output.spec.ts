@@ -170,3 +170,65 @@ test.describe('coming back', () => {
     expect(errors).toEqual([]);
   });
 });
+
+test('the amber line stays on the edge of the light page', async ({ page }) => {
+  await returningVisitor(page);
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('--sweep', '1500ms')));
+  await page.goto('/');
+  await button(page).click();
+  await expect(html(page)).toHaveClass(/sweeping/);
+  await page.waitForTimeout(350); // well into the sweep, still moving
+  const shot = (await page.screenshot()).toString('base64');
+  // Read the left edge, top to bottom: light page, then the line, then the dark draft.
+  const gap = await page.evaluate(async (b64) => {
+    const img = new Image();
+    img.src = `data:image/png;base64,${b64}`;
+    await img.decode();
+    const c = Object.assign(document.createElement('canvas'), { width: 1, height: img.height });
+    const ctx = c.getContext('2d')!;
+    ctx.drawImage(img, 0, 0);
+    const px = ctx.getImageData(0, 0, 1, img.height).data;
+    let light = -1;
+    let line = -1;
+    for (let y = 0; y < img.height; y++) {
+      const [r, g, b] = px.slice(y * 4, y * 4 + 3);
+      if (r > 200 && b > 200) light = y;
+      if (r > 240 && g > 160 && g < 200 && b < 40) line = y;
+    }
+    return { light, line };
+  }, shot);
+  expect(gap.light).toBeGreaterThan(0);
+  expect(gap.line).toBeGreaterThan(0);
+  expect(Math.abs(gap.line - gap.light)).toBeLessThanOrEqual(12);
+});
+
+test('paper leaves out the video and keeps the map whole', async ({ page }) => {
+  await returningVisitor(page);
+  await page.goto('/');
+  await readOutput(page);
+  await page.emulateMedia({ media: 'print' });
+  await expect(page.locator('#league-wrapped figure')).toBeHidden();
+  await expect(page.locator('.map')).toHaveCSS('break-inside', 'avoid');
+  await expect(page.locator('#steals figure')).toBeVisible();
+});
+
+test('map labels never collide at in-between widths, in either look', async ({ page }) => {
+  await returningVisitor(page);
+  await page.goto('/#next');
+  const hits = () =>
+    page.locator('.map').evaluate((m) => {
+      const items = [...m.querySelectorAll<HTMLElement>('a, .map-cluster')].map((el) => ({ t: el.textContent, r: el.getBoundingClientRect() }));
+      const box = m.getBoundingClientRect();
+      return items.flatMap((a, i) => [
+        ...(a.r.right > box.right ? [`${a.t} leaves the map`] : []),
+        ...items.slice(i + 1).filter((b) => a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom - 6 && b.r.top < a.r.bottom - 6).map((b) => `${a.t} over ${b.t}`),
+      ]);
+    });
+  for (const look of ['draft', 'output']) {
+    if (look === 'output') await readOutput(page);
+    for (const width of [375, 820, 900, 1024, 1101, 1200, 1440]) {
+      await page.setViewportSize({ width, height: 800 });
+      expect(await hits(), `${look} at ${width}`).toEqual([]);
+    }
+  }
+});
