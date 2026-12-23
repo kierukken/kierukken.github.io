@@ -2,6 +2,9 @@
 .scan { display: none; }
 .skip-word { display: inline-block; }
 
+/* Between "Generate it again" and the reload. */
+.blank .page, .blank .section-index, .blank .skip-btn, .blank .net-strip { visibility: hidden; }
+
 /* ---- output: ink on paper ---- */
 .output {
   --bg: #f1f3f4;

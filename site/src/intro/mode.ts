@@ -31,3 +31,12 @@ export function markIntroSeen(): void {
     /* storage blocked */
   }
 }
+
+/** Play the whole intro again on the next load. */
+export function forgetIntro(): void {
+  try {
+    sessionStorage.removeItem(KEY);
+  } catch {
+    /* storage blocked: it plays each time anyway */
+  }
+}

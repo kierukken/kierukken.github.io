@@ -43,7 +43,6 @@ const HERO_STAGGER_MS = 500;
 
 /** Hero lines play overlapped on the opening's cue; headings are started by the director. */
 function startHero(lines: Spec[], cue: Promise<void>): void {
-  onSkip(() => lines.forEach((l) => l.line.complete()));
   if (isSkipped() || prefersReducedMotion()) {
     lines.forEach((l) => l.line.complete());
     return;
@@ -138,7 +137,8 @@ async function init(): Promise<void> {
     if (panel) p.onPass((e) => panel.pulse(e));
     arcs.attach(p);
   }
-  // Skip pressed before the director exists (fonts still loading) still renders every paragraph.
+  // Skip pressed before the director exists (fonts still loading) still renders all the text.
+  onSkip(() => specLines.forEach((l) => l.line.complete()));
   onSkip(() => paras.forEach((p) => p.state !== 'done' && p.complete()));
   let lenis: ReturnType<typeof initScroll>['lenis'] = null;
   mountView(() => lenis);

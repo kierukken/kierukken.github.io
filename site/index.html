@@ -9,9 +9,17 @@
       .opening-pending h1 { color: transparent; }
     </style>
     <script>
+      // Set the look before the first paint: the output if it was chosen before, or if motion is reduced.
+      let output = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      try {
+        output ||= localStorage.getItem('view') === 'output';
+      } catch {
+        /* storage blocked */
+      }
+      if (output) document.documentElement.classList.add('output');
       // The opening draws the name itself, so don't flash the finished one while the page loads.
       // If the main script never takes over, the name comes back on its own.
-      if (location.hash.length < 2 && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      else if (location.hash.length < 2) {
         document.documentElement.classList.add('opening-pending');
         setTimeout(() => {
           const c = document.documentElement.classList;

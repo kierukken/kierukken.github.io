@@ -75,3 +75,98 @@ test('switching during the intro leaves nothing behind', async ({ page }) => {
   for (const p of await page.locator('p[data-decode]').all())
     expect(await p.locator('.decode-layer').textContent()).toBe(await p.locator('.sr-text').textContent());
 });
+
+test.describe('coming back', () => {
+  const storedView = (page: Page) => page.evaluate(() => localStorage.getItem('view'));
+  const remembered = (page: Page) => page.addInitScript(() => {
+    if (location.protocol.startsWith('http') && !sessionStorage.getItem('test-set')) {
+      sessionStorage.setItem('test-set', '1'); // once: a replay must be able to clear it
+      localStorage.setItem('view', 'output');
+    }
+  });
+
+  test('the output is remembered, with no dark flash', async ({ page }) => {
+    await returningVisitor(page);
+    await page.goto('/');
+    await readOutput(page);
+    let release = () => {};
+    const held = new Promise<void>((r) => (release = r));
+    await page.route(/\/src\/main\.ts/, async (r) => {
+      await held;
+      await r.continue();
+    });
+    await page.reload({ waitUntil: 'commit' });
+    await expect(page.locator('#contact')).toBeAttached();
+    await expect(html(page)).toHaveClass('output'); // and nothing else: the main script has not run
+    release();
+    await expect(button(page)).toHaveText('Generate it again');
+    for (const p of await page.locator('p[data-decode]').all())
+      await expect(p.locator('.decode-layer')).toHaveText((await p.locator('.sr-text').textContent())!);
+    expect(await page.evaluate(() => CSS.highlights.get('key-fact')?.size)).toBe(5);
+    await expect(page.locator('.intro-canvas')).toHaveCount(0);
+  });
+
+  test('Generate it again replays everything', async ({ page }) => {
+    await remembered(page);
+    await page.goto('/#steals');
+    await expect(button(page)).toHaveText('Generate it again');
+    await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(500);
+    const reloaded = page.waitForEvent('load');
+    await button(page).evaluate((b: HTMLElement) => b.click()); // it sits at the page's end on phones
+    await reloaded;
+    await expect(html(page)).toHaveClass(/intro-on/);
+    await expect(html(page)).not.toHaveClass(/output|blank/);
+    expect(await page.evaluate(() => [location.pathname + location.hash, scrollY])).toEqual(['/', 0]);
+    expect(await storedView(page)).toBeNull();
+  });
+
+  test('a deep link opens in the remembered output', async ({ page }) => {
+    await remembered(page);
+    await page.goto('/#steals');
+    await expect(html(page)).toHaveClass(/output/);
+    await expect(button(page)).toBeAttached();
+    await page.waitForTimeout(600); // fonts and Lenis settle
+    await expect(page.locator('#steals h4')).toBeInViewport({ ratio: 1 });
+  });
+
+  test('reduced motion gets the output without a button', async ({ browser }) => {
+    const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
+    await page.goto('/');
+    await expect(html(page)).toHaveClass(/output/);
+    await expect(page.locator('#about .decode-layer').first()).toContainText('second-year');
+    await expect(button(page)).toHaveCount(0);
+    expect(await page.evaluate(() => document.getAnimations().filter((a) => a.playState === 'running').length)).toBe(0);
+    expect(await storedView(page)).toBeNull(); // it follows the setting, not a choice
+  });
+
+  test('printing from the draft uses the output', async ({ page }, info) => {
+    await returningVisitor(page);
+    await page.goto('/');
+    await expect(button(page)).toBeVisible();
+    await page.evaluate(() => window.dispatchEvent(new Event('beforeprint')));
+    await page.emulateMedia({ media: 'print' });
+    await expect(html(page)).toHaveClass(/output/);
+    await expect(button(page)).toBeHidden();
+    for (const p of await page.locator('p[data-decode]').all())
+      expect(await p.locator('.decode-layer').textContent()).toBe(await p.locator('.sr-text').textContent());
+    expect(await storedView(page)).toBeNull();
+    await page.screenshot({ path: `test-results/screens/${info.project.name}-print.png`, fullPage: true });
+  });
+
+  test('both buttons work with storage blocked', async ({ page }) => {
+    const errors: string[] = [];
+    page.on('pageerror', (e) => errors.push(e.message));
+    await page.addInitScript(() => {
+      for (const s of ['localStorage', 'sessionStorage'])
+        Object.defineProperty(window, s, { get: () => { throw new DOMException('blocked', 'SecurityError'); } });
+    });
+    await page.goto('/');
+    await readOutput(page);
+    const reloaded = page.waitForEvent('load');
+    await button(page).evaluate((b: HTMLElement) => b.click());
+    await reloaded;
+    await expect(html(page)).not.toHaveClass(/output|blank/);
+    await expect(button(page)).toHaveText('Read the output');
+    expect(errors).toEqual([]);
+  });
+});

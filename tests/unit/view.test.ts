@@ -7,6 +7,7 @@ beforeEach(() => {
   resetSkipForTests();
   document.body.innerHTML = '';
   document.documentElement.className = '';
+  localStorage.clear();
 });
 
 const button = () => document.querySelector<HTMLButtonElement>('button.skip-btn')!;
@@ -34,4 +35,17 @@ test('still switches when a skip subscriber throws', () => {
   log.mockRestore();
   expect(isOutput()).toBe(true);
   expect(button().textContent).toBe('Generate it again');
+});
+
+test('the choice is remembered, but printing is not a choice', () => {
+  mountView(() => null);
+  window.dispatchEvent(new Event('beforeprint'));
+  expect(isOutput()).toBe(true);
+  expect(localStorage.getItem('view')).toBeNull();
+
+  document.documentElement.className = '';
+  document.body.innerHTML = '';
+  mountView(() => null);
+  button().click();
+  expect(localStorage.getItem('view')).toBe('output');
 });
