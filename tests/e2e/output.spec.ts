@@ -47,7 +47,7 @@ test.describe('reading the output', () => {
     const top = () =>
       page.evaluate(() => {
         const w = window as unknown as { __el?: Element };
-        w.__el ??= [...document.querySelectorAll('h2, h3, h4, p')].find((e) => e.getBoundingClientRect().top > 0)!;
+        w.__el ??= [...document.querySelectorAll('.page :is(h2, h3, h4, p)')].find((e) => e.getBoundingClientRect().top > 0)!;
         return w.__el.getBoundingClientRect().top;
       });
     const before = await top();

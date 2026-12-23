@@ -207,7 +207,7 @@ test('drag-selecting a finished paragraph selects its text; select-all has each 
     expect(all.split(text).length - 1).toBe(1);
 });
 
-test('the first three screens are written ahead, two blocks at a time, without scrolling', async ({ page }, info) => {
+test('the first two screens are written ahead, two blocks at a time, without scrolling', async ({ page }, info) => {
   await page.addInitScript(() => {
     const w = window as unknown as { __max: number };
     w.__max = 0;
@@ -222,8 +222,8 @@ test('the first three screens are written ahead, two blocks at a time, without s
   const animated = page.locator('p[data-decode]:not(.fill-wait)');
   await expect(page.locator('p.fill-wait').first()).toBeAttached({ timeout: 5000 });
   const t0 = Date.now();
-  // Phones fit one fewer: the hero lines wrap there.
-  expect(await animated.count()).toBeGreaterThanOrEqual(info.project.name === 'mobile' ? 4 : 5);
+  // Phones fit fewer.
+  expect(await animated.count()).toBeGreaterThanOrEqual(info.project.name === 'mobile' ? 3 : 5);
   for (const p of await animated.all()) await expect(p).toHaveClass(/is-final/, { timeout: 20000 });
   console.log(`AHEAD ${info.project.name}: ${await animated.count()} paragraphs in ${Date.now() - t0} ms`);
   expect(await page.evaluate(() => scrollY)).toBe(0);
@@ -380,16 +380,18 @@ test('contact: every way to reach me works, and the resume downloads', async ({ 
   await page.screenshot({ path: `test-results/screens/${info.project.name}-education.png` });
 });
 
-test('contact links are on the first screen without waiting for the writing', async ({ page }) => {
+test('contact links are on the first screen without waiting for the writing', async ({ page }, info) => {
   await page.goto('/');
   const links = page.locator('.hero-links a');
-  await expect(links).toHaveText(['charlieqiuwork@gmail.com', 'Résumé', 'GitHub', 'LinkedIn']);
+  await expect(links).toHaveText(['Email me', 'Résumé', 'GitHub', 'LinkedIn']);
   expect(await links.evaluateAll((as) => as.map((a) => a.getAttribute('href')))).toEqual([
     'mailto:charlieqiuwork@gmail.com',
     '/Charlie_Qiu_Resume.pdf',
     'https://github.com/kierukken',
     'https://www.linkedin.com/in/charlieqiu1/',
   ]);
-  await expect(links.last()).toBeInViewport({ ratio: 1 });
+  // The slim bar on phones has room for the two that matter most; the rest are under Contact.
+  const inBar = info.project.name === 'mobile' ? links.nth(1) : links.last();
+  await expect(inBar).toBeInViewport({ ratio: 1 });
   await expect(page.locator('.hero-links')).toHaveCSS('opacity', '1');
 });

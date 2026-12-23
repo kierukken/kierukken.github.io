@@ -1,0 +1,51 @@
+/* The slim bar the full header shrinks into on the dark page (ui/topBar.ts). */
+.small { --bar: 72px; --face: 54px; scroll-padding-top: calc(var(--bar) + 16px); }
+.small .hero {
+  /* In line with the text column: the same sum as .page's grid. */
+  --left: max(24px, (100% - 68ch - 408px) / 2);
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 15;
+  height: var(--bar);
+  min-height: 0;
+  padding: 0 24px 0 calc(var(--left) + 64px);
+  flex-direction: row;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 36px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--faint);
+}
+.small .portrait { inset: auto; left: var(--left); bottom: 0; width: var(--face); height: calc(var(--face) * 1.12); }
+.hero > .portrait-move { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+.small .hero h1 { font-size: 25px; flex: none; }
+/* No room on screen; still there for screen readers. */
+.small .hero > .hero-line { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.small .hero .hero-links { margin: 0; flex-wrap: nowrap; font-size: 14px; }
+.small .hero-links .btn { padding: 6px 14px; }
+.small .page { padding-top: var(--bar); }
+.small #about h2 { margin-top: 56px; }
+.small .rail { top: max(12vh, 96px); }
+
+/* Until the header has shrunk, a swipe shrinks it instead of scrolling. */
+.settling { touch-action: pinch-zoom; }
+
+/* Out of the way while reading. Opacity only, so Tab still finds the links and brings it back. */
+.small .hero, .small .section-index { transition: opacity 220ms ease-out; }
+.bar-away .hero { opacity: 0; pointer-events: none; }
+
+@media (min-width: 820px) {
+  .small .section-index { top: 20px; }
+  .bar-away .section-index { opacity: 0; pointer-events: none; }
+}
+@media (max-width: 1240px) { .small .hero-links li:nth-child(n + 3) { display: none; } } /* also under Contact */
+@media (min-width: 820px) and (max-width: 940px) { .small .section-index .wide-only { display: none; } }
+@media (max-width: 819px) {
+  .small { --bar: 60px; --face: 48px; }
+  .small .hero { --left: 14px; padding: 0 14px 0 74px; gap: 12px; }
+  .small .hero h1 { font-size: 22px; }
+  .small .hero .hero-links { margin-left: auto; }
+  .small .hero-links .btn { padding: 11px 12px; } /* 44 px to tap */
+  .small #about h2 { margin-top: 40px; }
+}
+@media (max-width: 359px) { .small .hero-links li:nth-child(2) { display: none; } }

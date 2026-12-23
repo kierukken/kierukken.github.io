@@ -81,7 +81,7 @@ Fixed UI throughout: "Skip to the finished page" button (corner; see 7.14), smal
 | dim | `#8A8A86` | secondary text, HUD |
 | faint | `#2E2E2C` | hairlines, frames, idle bars |
 | pencil | `#6C6C69` / dashed `#4A4A47` | draft tokens, sketch strokes |
-| accent | `#FFB000` (phosphor amber) | ONLY: accepted tokens, the winning probability, attention arcs/heads, current-token box, active HUD values |
+| accent | `#FFB000` (phosphor amber) | ONLY: accepted tokens, the winning probability, attention arcs/heads, current-token box, active HUD values, and the header's one main button |
 
 **Output colours (light look, 7.14):** bg `#f1f3f4`, ink `#14171c`, dim `#565c66`, faint `#c3c8ce`, pencil `#6d747e`, highlighter `#ffc640`. In the draft amber marks what the model just picked; in the output it is a highlighter on five key facts.
 
@@ -97,12 +97,14 @@ Amber was chosen over signal red because red reads as "error" on a page full of 
 ## 7. Section behaviour
 
 ### 7.1 Intro: diffusion denoise
-Full-screen dot grid starts as noise and denoises over ~50 visible steps (`step 12/50` label) into a halftone **portrait of Charlie with the name beneath it** (a rough drawing for now: perm, square glasses). The portrait then dissolves while the name's dots glide up to the heading. The dots take ~1.1 s, name included ~1.9 s; it must stay under 2 s. Any scroll, key press or tap completes it instantly, and a line at the bottom says so. Rendered with a lightweight WebGL points layer so thousands of dots stay smooth (canvas 2D is fine elsewhere).
-- **Handoff into 7.2, so the name isn't shown twice:** the dots settle into the letter shapes, then each letter's dots resolve into the real Playfair glyph as that letter is sampled. The dot-name and the sampled name are one continuous moment, not two.
-- **Photo later (decided):** Charlie wants to switch the drawn portrait to a photo down the line. The dot targets come from a single source image, so the switch is replacing the drawing (`site/src/intro/portrait.ts`) with the photo, plus giving the photo a home near About.
+Full-window dot grid starts as noise and denoises over ~50 visible steps (`step 12/50` label) into the header itself: a halftone **portrait of Charlie** on the right (above the name on phones) and the name, both already in their final places. The dots take ~0.7 s, name included ~1.6 s; it must stay under 2 s. Any scroll, key press or tap completes it instantly, and a line at the bottom says so. Rendered with a lightweight WebGL points layer. (Changed Dec 23 2026: the portrait used to form mid-screen and dissolve. See `2026-12-23-close-up-header-design.md`.)
+- **Then the header shrinks (Dec 23 2026).** One second after its last word, the full header becomes a slim bar and the page starts writing in view. The bar fades while scrolling. Details: `2026-12-23-close-up-header-design.md`.
+- **The portrait stays.** The dots hand over to a still 2D canvas drawn on the same grid, so the change can't be seen. The light page, reduced motion and browsers without WebGL get the still one directly.
+- **Handoff into 7.2, so the name isn't shown twice:** each letter's dots resolve into the real Playfair glyph as that letter is sampled.
+- **Photo later (decided):** the drawing stands in for a dotted version of a real photo. Swapping it means replacing `portraitImage()` in `site/src/intro/portraitDots.ts`; the layout doesn't change.
 
 ### 7.2 Name: sampling from logits
-Each letter of "Charlie Qiu" (Playfair; mixed case, since capitals overflow the text column) flickers through candidate characters with tiny probability bars above, then locks on the argmax.
+Each letter of "Charlie Qiu" (Playfair, mixed case, on two lines) flickers through candidate characters with tiny probability bars above, then locks on the argmax.
 
 ### 7.3 Hero and section headings: speculative decoding
 Used ONLY on the hero tagline and section headings.
@@ -125,13 +127,13 @@ Used ONLY on the hero tagline and section headings.
 - The panel's contents: embedding → 3 hidden layers → 5 output candidates labelled with token and probability. Every token flashes the whole net: a fast sweep lights all four sets of weights in turn (they stay lit until the sweep reaches the output), then the net fades together and rests evenly lit, never on just its last layers. A pass's tokens flash one after another within that pass; edges light by activation × weight; edge thickness = |weight|, amber = positive, grey = negative; a dot rides the strongest edges; the winning output turns amber. HUD: `pass 7 · tokens 20 · accepted 4/4 · layer 2`. This panel also serves as the "top-5 next-token candidates" display from the brief.
 
 **Scroll rules (revised with Charlie after launch, Dec 22 2026: the page felt slow to load)**
-1. Only the first three screens (the hero and two more) are generated in front of the reader, and they are written ahead without waiting for scrolling. Headings and paragraphs form one queue in page order; the next starts when the one before is half written, so at most two are written at a time. The queue starts as soon as the last hero line begins, and the first paragraph is written about 3x faster, so there is something to read early.
+1. Only the first two screens (the header is a slim bar by then) are generated in front of the reader, and they are written ahead without waiting for scrolling. Headings and paragraphs form one queue in page order; the next starts when the one before is half written, so at most two are written at a time. The queue starts as soon as the last hero line begins, and the first paragraph is written about 3x faster, so there is something to read early.
 2. Everything below that is already written and just fades in (0.3 s) as it comes on screen. Charts and details fade in when on screen and never hold up text.
    - *Tried and dropped:* one block at a time, started by scrolling (readers had to wait for every paragraph).
 3. In those screens text on screen never just appears: every block is written in its turn. If the reader gets ahead and is looking at a blank, the blocks before it are written about 3x faster. A block is only finished instantly once it has scrolled off the top. Written text never disappears again (the rewind on scrolling up was dropped).
 4. "Skip to the finished page" and `prefers-reduced-motion` finish everything instantly and show the light output page (7.14).
 5. **Return visits and deep links (Claude's call):** the intro plays once per browser session (remembered in sessionStorage); later loads in the same session start at the name. Loading with an anchor in the URL renders everything above that anchor instantly and continues from the anchor's section by the rules above.
-6. **First readable screen budget (confirmed by Charlie):** name, hero tagline and the first About paragraph readable within ~5 s of first load, intro included (tightened Dec 22 2026; typically ~4 s). That allows one or two hero story corrections before the tagline settles; the others go on section headings. To fit, the parts overlap: letters start before the dots finish, the tagline starts with the letters, and its second line starts half a second after the first.
+6. **First readable screen budget (confirmed by Charlie):** name, hero tagline and the first About paragraph readable within ~5 s of first load, intro included (tightened Dec 22 2026; typically ~4 s). **Since the header holds and shrinks first (Dec 23 2026), the name and tagline still make 5 s, but the first About paragraph takes ~6 s, 7 s at most**. That allows one or two hero story corrections before the tagline settles; the others go on section headings. To fit, the parts overlap: letters start before the dots finish, the tagline starts with the letters, and its second line starts half a second after the first.
 
 ### 7.5 Attention: arcs above and below
 - While body text generates, attention is shown as **token-to-token arcs**: from the newest token to the earlier token(s) each head attends to. Heads 0–3 arc over the line, heads 4–7 under it. Arcs are low, thin amber, weighted by attention, fade in ~0.6 s, with a small dot on the attended token.
@@ -183,7 +185,7 @@ The page ends on a generated `<|endoftext|>` token, then a prompt box: "ask the 
 A temperature slider in the footer. Cranking it makes page text resample chaotically/garble; returning it restores the text.
 
 ### 7.14 Draft and output (approved by Charlie from a working draft, Dec 22 2026)
-One page, two looks. The **draft** is the dark page writing itself. The **output** is the finished text as ink on light paper: Playfair body, a very large name, section titles in a left margin column, no network or HUD, and a highlighter on five key facts.
+One page, two looks. The **draft** is the dark page writing itself. The **output** is the finished text as ink on light paper: Playfair body, the same header with the portrait as dark dots, section titles in a left margin column, no network or HUD, and a highlighter on five key facts.
 - "Skip to the finished page" finishes all writing while an amber line sweeps down the screen, turning the draft into the output. The reader keeps their place. `/?view=output` links straight to the output.
 - "Generate it again" sweeps to an empty dark page and replays everything from the intro. This button sits at the end of the page, where it can't cover text.
 - First-time visitors start in the draft. The choice is remembered on that device.

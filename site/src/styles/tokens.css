@@ -6,6 +6,7 @@
   --pencil: #6c6c69;
   --pencil-dash: #4a4a47;
   --acc: #ffb000;
+  --btn: #ffb000; /* the one main button */
   --display: 'Playfair Variable', serif;
   --mono: 'JetBrains Mono Variable', ui-monospace, monospace;
 }

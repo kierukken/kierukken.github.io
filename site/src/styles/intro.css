@@ -85,8 +85,8 @@
   color: var(--ink);
   pointer-events: none;
 }
-.rail { transition: opacity 300ms ease-out; }
-.intro-on .rail { opacity: 0; }
+/* The dots draw it until they hand over. */
+:is(.intro-on, .opening-pending) .portrait { visibility: hidden; }
 
 @media (max-width: 819px) {
   .intro-step { font-size: 14px; }

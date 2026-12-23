@@ -16,7 +16,7 @@ test('the name still shows if the script never loads', async ({ page }) => {
 });
 
 for (const slow of [0, 600]) {
-  test(`first load: dots, name, then tagline and first paragraph within 5000 ms (fonts +${slow} ms)`, async ({ page }, info) => {
+  test(`first load: dots, name, then tagline within 5000 ms, first paragraph within ${7000 + slow * 2} ms (fonts +${slow} ms)`, async ({ page }, info) => {
     await page.route('**/*.woff2', async (route) => {
       if (slow) await new Promise((r) => setTimeout(r, slow));
       await route.continue();
@@ -36,11 +36,12 @@ for (const slow of [0, 600]) {
     await heroFinal(page, 6000);
     const hero = Date.now() - t0;
     console.log(`FIRST LOAD ${info.project.name} fonts +${slow}: name ${named} ms, hero ${hero} ms`);
-    await expect(page.locator('#about p[data-decode]').first()).toHaveClass(/is-final/, { timeout: 5000 });
+    // The header holds for a second, then shrinks, before the page starts writing.
+    await expect(page.locator('#about p[data-decode]').first()).toHaveClass(/is-final/, { timeout: 8000 });
     const about = Date.now() - t0;
     console.log(`FIRST PARAGRAPH ${info.project.name} fonts +${slow}: ${about} ms`);
     expect(hero).toBeLessThanOrEqual(5000);
-    expect(about).toBeLessThanOrEqual(5000);
+    expect(about).toBeLessThanOrEqual(7000 + slow * 2);
     expect(errors).toEqual([]);
   });
 }
@@ -100,13 +101,14 @@ test('reduced motion shows the finished name with no intro', async ({ browser })
   await expect(canvas(page)).toHaveCount(0);
 });
 
-test('scrolling ends the intro and still scrolls', async ({ page }) => {
+test('scrolling ends the intro and brings up the page', async ({ page }) => {
   await page.goto('/');
   await expect(canvas(page)).toBeVisible();
   await page.mouse.wheel(0, 200);
   await expect(canvas(page)).toHaveCount(0, { timeout: 500 });
   await nameDone(page, 500);
-  await expect.poll(() => page.evaluate(() => scrollY)).toBeGreaterThan(50);
+  await expect(page.locator('html')).toHaveClass(/small/);
+  await expect(page.locator('#about p').first()).toBeInViewport({ timeout: 1500 });
 });
 
 test('Tab ends the intro and still moves focus', async ({ page }) => {

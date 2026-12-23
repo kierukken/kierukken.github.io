@@ -14,9 +14,11 @@ import { createDotField } from './intro/dotField.ts';
 import { introSeen, markIntroSeen, openingMode, type OpeningMode } from './intro/mode.ts';
 import { NameSampler } from './intro/nameSampler.ts';
 import { GESTURES, playOpening, type Dots } from './intro/opening.ts';
+import { mountPortrait, portraitCells } from './intro/portraitDots.ts';
 import { introImage, letterOf, makeGrid, sampleTargets } from './intro/source.ts';
 import { mountLabelLab } from './lab/labelLab.ts';
 import { Reveal } from './ui/reveal.ts';
+import { isSmall, mountTopBar } from './ui/topBar.ts';
 import { mountView } from './ui/view.ts';
 
 /** Max wait for webfonts before body decoding starts anyway (fallback metrics are fine, just not ideal). */
@@ -44,12 +46,13 @@ const HERO_STAGGER_MS = 350;
 
 /** Hero lines play overlapped on the opening's cue; headings are started by the director. */
 function startHero(lines: Spec[], cue: Promise<void>): void {
+  if (isSmall()) lines.filter(isHero).forEach((l) => l.line.complete()); // the bar has no room for them
   if (isSkipped() || prefersReducedMotion()) {
     lines.forEach((l) => l.line.complete());
     return;
   }
   void cue.then(() =>
-    lines.filter(isHero).forEach(({ line }, i) => {
+    lines.filter((l) => isHero(l) && l.line.state === 'idle').forEach(({ line }, i) => {
       const go = () => (document.hidden ? line.complete() : void line.play());
       if (i === 0) go();
       else setTimeout(go, i * HERO_STAGGER_MS);
@@ -58,7 +61,7 @@ function startHero(lines: Spec[], cue: Promise<void>): void {
 }
 
 function currentMode(name: NameSampler, hurried: boolean): OpeningMode {
-  if (hurried) return 'none';
+  if (hurried || isSmall()) return 'none';
   const r = name.el.getBoundingClientRect();
   return openingMode({
     reduced: prefersReducedMotion(),
@@ -69,18 +72,20 @@ function currentMode(name: NameSampler, hurried: boolean): OpeningMode {
   });
 }
 
-function makeDots(name: NameSampler, onLost: () => void): Dots | null {
+function makeDots(hero: HTMLElement, name: NameSampler, onLost: () => void): Dots | null {
   const { clientWidth: width, clientHeight: height } = document.documentElement;
   const image = introImage(name.el, name.letters, name.letterRects(), width, height);
   if (!image) return null;
   const grid = makeGrid(width, height);
+  const targets = sampleTargets(image.px, grid);
+  // Only the dark page has an intro.
+  portraitCells(hero, grid, false, window.scrollY)?.forEach((v, i) => (targets[i] = Math.max(targets[i], v)));
   return createDotField({
     width,
     height,
     grid,
-    targets: sampleTargets(image.px, grid),
+    targets,
     letters: letterOf(grid, image.boxes),
-    shift: image.shift,
     seed: 5,
     onLost,
   });
@@ -124,7 +129,8 @@ async function init(): Promise<void> {
   // Build everything now (sizers reserve the final layout), so the text is never shown, hidden
   // and decoded again; only the animation waits for the webfonts.
   const specLines = buildSpecLines();
-  const name = new NameSampler(document.querySelector<HTMLElement>('.hero h1')!, { seed: 11 });
+  const hero = document.querySelector<HTMLElement>('.hero')!;
+  const name = new NameSampler(hero.querySelector<HTMLElement>('h1')!, { seed: 11 });
   onSkip(() => name.complete());
   if (currentMode(name, hurried) === 'none') name.complete(); // nothing to wait for
   const paras = [...document.querySelectorAll<HTMLElement>('[data-decode]')].map(
@@ -147,7 +153,16 @@ async function init(): Promise<void> {
   onSkip(() => specLines.forEach((l) => l.line.complete()));
   onSkip(() => paras.forEach((p) => p.state !== 'done' && p.complete()));
   let lenis: ReturnType<typeof initScroll>['lenis'] = null;
-  mountView(() => lenis);
+  const portrait = mountPortrait(hero);
+  const bar = mountTopBar(hero, portrait, () => lenis);
+  mountView(
+    () => lenis,
+    () => {
+      bar.leave();
+      portrait.draw();
+    },
+  );
+  portrait.draw();
 
   // Wait (capped) for webfonts so nothing reflows mid-animation. Budget: tagline and first
   // paragraph within 5 s of a first load, even with slow fonts.
@@ -158,8 +173,18 @@ async function init(): Promise<void> {
   // Dots are cut from the real letterforms: with the fallback font they'd be the wrong shape and place.
   if (mode === 'full' && !document.fonts?.check('900 16px "Playfair Variable"')) mode = 'name';
   if (mode === 'full') markIntroSeen();
-  const { heroCue } = playOpening({ mode, name, makeDots: (onLost) => makeDots(name, onLost) });
+  const { heroCue } = playOpening({ mode, name, makeDots: (onLost) => makeDots(hero, name, onLost) });
   startHero(specLines, heroCue);
+  // Skipping must not leave charts waiting for a director that doesn't exist yet.
+  onSkip(() => reveals.forEach((r) => r.complete()));
+  const heroLines = specLines.filter(isHero);
+  await bar.settle({
+    lastLine: heroLines[heroLines.length - 1].el,
+    finish: () => {
+      name.complete();
+      heroLines.forEach((l) => l.line.complete());
+    },
+  });
   const director = createDirector(paras, {
     headings: specLines.filter((l) => !isHero(l)).map((l) => l.line),
     reveals,
