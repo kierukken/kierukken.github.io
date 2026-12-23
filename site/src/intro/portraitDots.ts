@@ -1,5 +1,9 @@
-import { PORTRAIT_H, PORTRAIT_W, drawPortrait } from './portrait.ts';
+import photoUrl from '../assets/portrait.webp';
 import { makeGrid, type Grid, type Pixels } from './source.ts';
+
+/** The picture's proportions. */
+const PORTRAIT_W = 100;
+const PORTRAIT_H = 112;
 
 /** Dot diameter at full brightness, relative to the grid gap. The intro's shader uses it too. */
 export const DOT_SCALE = 1.12;
@@ -54,40 +58,21 @@ export function placePortrait(w: number, h: number, band: { top: number; bottom:
   };
 }
 
-let image: HTMLCanvasElement | null = null;
-
 /**
- * The picture itself, 100:112. Grey is brightness; alpha is the person's outline.
- * To use a photo, return a cut-out greyscale one here: nothing else needs to change.
+ * The picture: 600×672, cut out. Grey is brightness; alpha is the person's outline, thinning out where
+ * the shoulders meet the edges. Made from Charlie's photo; the original is not in the repo.
  */
-export function portraitImage(): HTMLCanvasElement | null {
-  if (image) return image;
-  const canvas = document.createElement('canvas');
-  const W = (canvas.width = PORTRAIT_W * 6);
-  const H = (canvas.height = PORTRAIT_H * 6);
-  const ctx = canvas.getContext('2d', { willReadFrequently: true });
-  if (!ctx) return null;
-  drawPortrait(ctx, 0, 0, W);
-  // The drawing keeps brightness in alpha, with holes for dark parts: fill each row's outline.
-  const px = ctx.getImageData(0, 0, W, H);
-  const d = px.data;
-  for (let y = 0; y < H; y++) {
-    let first = -1;
-    let last = -1;
-    for (let x = 0; x < W; x++) {
-      if (d[(y * W + x) * 4 + 3] <= 5) continue;
-      if (first < 0) first = x;
-      last = x;
-    }
-    if (first < 0) continue;
-    for (let x = first; x <= last; x++) {
-      const i = (y * W + x) * 4;
-      d[i] = d[i + 1] = d[i + 2] = d[i + 3];
-      d[i + 3] = 255;
-    }
-  }
-  ctx.putImageData(px, 0, 0);
-  return (image = canvas);
+const photo = new Image();
+/** Resolves once the picture can be drawn; false if it can't be loaded. */
+export const portraitReady: Promise<boolean> = new Promise((resolve) => {
+  photo.onload = () => resolve(true);
+  photo.onerror = () => resolve(false);
+  photo.src = photoUrl;
+});
+
+/** Null until loaded. */
+export function portraitImage(): HTMLImageElement | null {
+  return photo.complete && photo.naturalWidth > 0 ? photo : null;
 }
 
 /** Dot value per cell. Bright parts get big dots on the dark page, and small ones on paper. */
@@ -147,10 +132,38 @@ export function portraitCells(hero: HTMLElement, grid: Grid, light: boolean, scr
 }
 
 /** A face with its own grid of dots, whose first dot is `off` gaps up and left of the picture's corner. */
-type Face = Place & { gap: number; offX: number; offY: number };
+type Face = Place & {
+  gap: number;
+  offX: number;
+  offY: number;
+  /** Below 1 brightens the darker parts, which are lost when the face is tiny. */
+  gamma: number;
+};
 
 /** Dot spacing in the slim bar (px). */
 const BAR_GAP = 2;
+const BAR_GAMMA = 0.72;
+/** The bar shows the head only: this share of the picture's width, from this corner (shares of its size). */
+const BAR_CROP = { share: 0.66, x: 0.17, y: 0.03 };
+
+/** The face in the bar, given the box it shows through. */
+function barFace(box: { left: number; top: number; width: number; height: number }): Face {
+  const width = box.width / BAR_CROP.share;
+  const height = (width * PORTRAIT_H) / PORTRAIT_W;
+  const inside = (x: number, y: number) =>
+    x >= box.left && x <= box.left + box.width && y >= box.top && y <= box.top + box.height;
+  return {
+    x: box.left - BAR_CROP.x * width,
+    y: box.top - BAR_CROP.y * height,
+    width,
+    height,
+    gap: BAR_GAP,
+    offX: 0,
+    offY: 0,
+    gamma: BAR_GAMMA,
+    fade: (x, y) => (inside(x, y) ? 1 : 0),
+  };
+}
 
 /** Draw a face cell by cell; one pixel of a tiny copy of the picture is one dot. */
 function paintFace(ctx: CanvasRenderingContext2D, f: Face): void {
@@ -170,7 +183,7 @@ function paintFace(ctx: CanvasRenderingContext2D, f: Face): void {
   for (let i = 0; i < cols * rows; i++) {
     const x = x0 + ((i % cols) + 0.5) * f.gap;
     const y = y0 + (Math.floor(i / cols) + 0.5) * f.gap;
-    const size = f.gap * DOT_SCALE * Math.sqrt(((d[i * 4] * d[i * 4 + 3]) / 65025) * f.fade(x, y));
+    const size = f.gap * DOT_SCALE * Math.sqrt((d[i * 4] / 255) ** f.gamma * (d[i * 4 + 3] / 255) * f.fade(x, y));
     if (size < DOT_MIN) continue;
     ctx.moveTo(x + size * DOT_RADIUS, y);
     ctx.arc(x, y, size * DOT_RADIUS, 0, Math.PI * 2);
@@ -207,7 +220,7 @@ export function mountPortrait(hero: HTMLElement): Portrait {
   const drawBar = () => {
     const { clientWidth: width, clientHeight: height } = canvas;
     const ctx = width ? size(canvas, width, height) : null;
-    if (ctx) paintFace(ctx, { x: 0, y: 0, width, height, gap: BAR_GAP, offX: 0, offY: 0, fade: () => 1 });
+    if (ctx) paintFace(ctx, barFace({ left: 0, top: 0, width, height }));
   };
 
   const draw = () => {
@@ -230,6 +243,7 @@ export function mountPortrait(hero: HTMLElement): Portrait {
     ctx.fill();
   };
   if (typeof ResizeObserver !== 'undefined') new ResizeObserver(draw).observe(hero);
+  void portraitReady.then(draw);
   void document.fonts?.ready.then(draw); // the name's place, and so the portrait's, depends on the font
 
   const place = (): Face | null => {
@@ -238,7 +252,7 @@ export function mountPortrait(hero: HTMLElement): Portrait {
     const { gap } = makeGrid(hero.clientWidth, hero.clientHeight);
     const top = hero.getBoundingClientRect().top;
     const off = (v: number) => (((v % gap) + gap) % gap) / gap; // the full header's grid starts at its corner
-    return { ...at, y: at.y + top, gap, offX: off(at.x), offY: off(at.y), fade: (x, y) => at.fade(x, y - top) };
+    return { ...at, y: at.y + top, gap, offX: off(at.x), offY: off(at.y), gamma: 1, fade: (x, y) => at.fade(x, y - top) };
   };
 
   const travel = (from: Face | null, ms: number) => {
@@ -248,7 +262,7 @@ export function mountPortrait(hero: HTMLElement): Portrait {
     if (!from || !ctx) return () => {};
     sheet.className = 'portrait-move';
     sheet.setAttribute('aria-hidden', 'true');
-    const to = canvas.getBoundingClientRect();
+    const to = barFace(canvas.getBoundingClientRect());
     canvas.style.visibility = 'hidden';
     hero.prepend(sheet);
     const t0 = performance.now();
@@ -258,16 +272,24 @@ export function mountPortrait(hero: HTMLElement): Portrait {
       const e = p < 0.5 ? 4 * p ** 3 : 1 - (2 - 2 * p) ** 3 / 2;
       const mix = (a: number, b: number) => a + (b - a) * e;
       ctx.clearRect(0, 0, w, h);
+      const [x0, y0] = [mix(from.x, to.x), mix(from.y, to.y)];
+      const [width, height] = [mix(from.width, to.width), mix(from.height, to.height)];
+      // How strongly a point of the picture shows where the face sets off, and where it lands.
+      const shows = (f: Face, u: number, v: number) => f.fade(f.x + u * f.width, f.y + v * f.height);
+      const dim = 1 - 0.6 * Math.sin(Math.PI * e); // it passes behind the name and the buttons
       paintFace(ctx, {
-        x: mix(from.x, to.left),
-        y: mix(from.y, to.top),
-        width: mix(from.width, to.width),
-        height: mix(from.height, to.height),
-        gap: mix(from.gap, BAR_GAP),
+        x: x0,
+        y: y0,
+        width,
+        height,
+        gap: mix(from.gap, to.gap),
         offX: mix(from.offX, 0),
         offY: mix(from.offY, 0),
-        // Dimmer on the way: it passes behind the name and the buttons.
-        fade: (x, y) => mix(from.fade(x, y), 1) * (1 - 0.75 * Math.sin(Math.PI * e)),
+        gamma: mix(from.gamma, to.gamma),
+        fade: (x, y) => {
+          const [u, v] = [(x - x0) / width, (y - y0) / height];
+          return dim * mix(shows(from, u, v), shows(to, u, v));
+        },
       });
       if (p < 1) raf = requestAnimationFrame(tick);
     };

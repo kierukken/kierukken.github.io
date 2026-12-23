@@ -14,7 +14,7 @@ import { createDotField } from './intro/dotField.ts';
 import { introSeen, markIntroSeen, openingMode, type OpeningMode } from './intro/mode.ts';
 import { NameSampler } from './intro/nameSampler.ts';
 import { GESTURES, playOpening, type Dots } from './intro/opening.ts';
-import { mountPortrait, portraitCells } from './intro/portraitDots.ts';
+import { mountPortrait, portraitCells, portraitImage, portraitReady } from './intro/portraitDots.ts';
 import { introImage, letterOf, makeGrid, sampleTargets } from './intro/source.ts';
 import { mountLabelLab } from './lab/labelLab.ts';
 import { Reveal } from './ui/reveal.ts';
@@ -104,9 +104,9 @@ function shown(): Promise<void> {
   });
 }
 
-function fontsReady(): Promise<unknown> {
-  if (!document.fonts?.ready) return Promise.resolve();
-  return Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, FONT_WAIT_MS))]);
+/** The webfonts and the portrait's picture, or as long as we are willing to wait for them. */
+function assetsReady(): Promise<unknown> {
+  return Promise.race([Promise.all([document.fonts?.ready, portraitReady]), new Promise((r) => setTimeout(r, FONT_WAIT_MS))]);
 }
 
 /** Resolves on the first gesture, so an impatient visitor isn't kept waiting for fonts. */
@@ -166,12 +166,13 @@ async function init(): Promise<void> {
 
   // Wait (capped) for webfonts so nothing reflows mid-animation. Budget: tagline and first
   // paragraph within 5 s of a first load, even with slow fonts.
-  if (!prefersReducedMotion() && !isSkipped()) await Promise.race([fontsReady(), gesture]);
+  if (!prefersReducedMotion() && !isSkipped()) await Promise.race([assetsReady(), gesture]);
   await shown();
   ({ lenis } = initScroll());
   let mode = currentMode(name, hurried);
   // Dots are cut from the real letterforms: with the fallback font they'd be the wrong shape and place.
   if (mode === 'full' && !document.fonts?.check('900 16px "Playfair Variable"')) mode = 'name';
+  if (mode === 'full' && !portraitImage()) mode = 'name'; // no picture yet: it appears when it arrives
   if (mode === 'full') markIntroSeen();
   const { heroCue } = playOpening({ mode, name, makeDots: (onLost) => makeDots(hero, name, onLost) });
   startHero(specLines, heroCue);

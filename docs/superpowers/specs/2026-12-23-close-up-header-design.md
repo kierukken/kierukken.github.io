@@ -48,7 +48,8 @@ Visitors should see the page writing itself without having to scroll. Drafts com
 ## The photo
 
 - One prepared image: background removed, grayscale, cropped, no metadata, about 100 KB or less. The original is not added to the repo, which is public.
-- Until Charlie supplies one, the existing drawing fills the same place. Swapping it must not need layout changes.
+- In use since Dec 23 2026: `site/src/assets/portrait.webp`, 600×672, from the first of three photos Charlie sent (facing the camera, even light). To swap it, replace that file with another cut-out of the same shape; the layout doesn't change.
+- If it can't load, the text and buttons work without it. If it is late, the intro's dots are skipped and it appears when it arrives.
 - Wanted: head and shoulders, sharp, soft light from one side, plain background, space above the hair.
 
 ## Approaches

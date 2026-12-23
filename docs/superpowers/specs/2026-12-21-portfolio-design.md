@@ -101,7 +101,7 @@ Full-window dot grid starts as noise and denoises over ~50 visible steps (`step 
 - **Then the header shrinks (Dec 23 2026).** One second after its last word, the full header becomes a slim bar and the page starts writing in view. The bar fades while scrolling. Details: `2026-12-23-close-up-header-design.md`.
 - **The portrait stays.** The dots hand over to a still 2D canvas drawn on the same grid, so the change can't be seen. The light page, reduced motion and browsers without WebGL get the still one directly.
 - **Handoff into 7.2, so the name isn't shown twice:** each letter's dots resolve into the real Playfair glyph as that letter is sampled.
-- **Photo later (decided):** the drawing stands in for a dotted version of a real photo. Swapping it means replacing `portraitImage()` in `site/src/intro/portraitDots.ts`; the layout doesn't change.
+- **The photo (Dec 23 2026):** a cut-out, greyscale photo of Charlie, `site/src/assets/portrait.webp`. The original is not in the repo, which is public. The earlier drawing is gone.
 
 ### 7.2 Name: sampling from logits
 Each letter of "Charlie Qiu" (Playfair, mixed case, on two lines) flickers through candidate characters with tiny probability bars above, then locks on the argmax.

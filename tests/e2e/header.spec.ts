@@ -227,3 +227,23 @@ test('nothing of the page shows while it is blank before a replay', async ({ pag
   await page.evaluate(() => document.documentElement.classList.add('blank'));
   for (const s of ['.hero h1', '.hero .portrait', '.hero-links', '#about', '.section-index', '.skip-btn']) await expect(page.locator(s)).toBeHidden();
 });
+
+test('a slow picture never holds up the page, and shows when it arrives', async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((r) => (release = r));
+  await page.route('**/portrait.webp*', async (r) => {
+    if (r.request().resourceType() === 'image') await held;
+    await r.continue();
+  });
+  await page.goto('/?view=output', { waitUntil: 'commit' });
+  await expect(page.locator('h1')).toHaveClass(/is-complete/, { timeout: 4000 });
+  release();
+  await expect.poll(() => ink(page)).toBeGreaterThan(0.02);
+});
+
+test('if the picture never loads, the name and the page still play', async ({ page }) => {
+  await page.route('**/portrait.webp*', (r) => (r.request().resourceType() === 'image' ? r.abort() : r.continue()));
+  await page.goto('/');
+  await expect(page.locator('html')).toHaveClass(/small/, { timeout: 8000 });
+  await expect(page.locator('#about .decode-layer .tok').first()).toBeInViewport({ timeout: 3000 });
+});

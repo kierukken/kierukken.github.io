@@ -14,7 +14,8 @@ uniform vec2 u_res;
 uniform float u_gap, u_dpr, u_abar, u_step;
 uniform float u_gone[${MAX_LETTERS}];
 varying float v_alpha;
-varying float v_soft;
+varying float v_radius;
+varying float v_size;
 void main() {
   // Fresh-looking noise every step, same dot underneath
   float n = a_dot.y * (0.6 + 0.8 * fract(a_dot.w * 97.0 + u_step * 0.618));
@@ -23,23 +24,26 @@ void main() {
   float size = u_gap * ${DOT_SCALE.toFixed(2)} * sqrt(v);
   gl_Position = size < ${DOT_MIN.toFixed(2)} ? vec4(2.0, 2.0, 0.0, 1.0)
     : vec4(a_pos.x / u_res.x * 2.0 - 1.0, 1.0 - a_pos.y / u_res.y * 2.0, 0.0, 1.0);
-  // A point under a few pixels wide can miss every pixel centre: draw it bigger and fainter instead.
-  float px = size * u_dpr;
-  float drawn = max(px, 3.0);
-  gl_PointSize = drawn;
-  v_alpha = (px / drawn) * (px / drawn);
-  v_soft = 0.5 / drawn;
+  // In screen pixels, with room for a soft edge. A dot under two pixels wide can miss every pixel
+  // centre: draw it bigger and fainter instead.
+  float radius = size * u_dpr * ${DOT_RADIUS.toFixed(2)};
+  v_radius = max(radius, 1.0);
+  v_alpha = (radius / v_radius) * (radius / v_radius);
+  v_size = 2.0 * v_radius + 2.0;
+  gl_PointSize = v_size;
 }`;
 
 const FRAG = `
 precision mediump float;
 uniform vec3 u_ink;
 varying float v_alpha;
-varying float v_soft;
+varying float v_radius;
+varying float v_size;
 void main() {
-  float d = length(gl_PointCoord - 0.5);
-  // A one-pixel soft edge around the radius the still portrait uses.
-  float a = v_alpha * (1.0 - smoothstep(${DOT_RADIUS.toFixed(2)} - v_soft, ${DOT_RADIUS.toFixed(2)} + v_soft, d));
+  float d = length(gl_PointCoord - 0.5) * v_size;
+  // How much of this pixel the dot covers, as the still portrait's canvas draws it. The soft edge
+  // adds pi/12 to a dot's area; the 0.0833 takes it off again.
+  float a = v_alpha * clamp(sqrt(v_radius * v_radius - 0.0833) - d + 0.5, 0.0, 1.0);
   gl_FragColor = vec4(u_ink * a, a);
 }`;
 
