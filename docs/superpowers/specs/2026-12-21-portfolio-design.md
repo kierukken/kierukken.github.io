@@ -186,7 +186,7 @@ A temperature slider in the footer. Cranking it makes page text resample chaotic
 ### 7.14 Draft and output (approved by Charlie from a working draft, Dec 22 2026)
 One page, two looks. The **draft** is the dark page writing itself. The **output** is the finished text as ink on light paper: Playfair body, a very large name, section titles in a left margin column, no network or HUD, and a highlighter on five key facts.
 - "Read the output" finishes all writing while an amber line sweeps down the screen, turning the draft into the output. The reader keeps their place.
-- "Generate it again" sweeps to an empty dark page and replays everything from the intro. On phones this button sits at the end of the page, where it can't cover text.
+- "Generate it again" sweeps to an empty dark page and replays everything from the intro. This button sits at the end of the page, where it can't cover text.
 - First-time visitors start in the draft. The choice is remembered on that device.
 - Reduced motion always gets the output. Printing always uses it, without remembering it.
 - Browsers without View Transitions change look at once; without custom highlights the facts are plain text.

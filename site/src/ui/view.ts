@@ -10,6 +10,8 @@ const root = document.documentElement;
 const ANCHORS = 'h1, h2, h3, h4, .hero-line, p, figure, .skills > div';
 /** Closer to the top than this counts as the top. */
 const TOP_PX = 40;
+/** A click this soon after a switch is the end of a double-click, not a wish to switch back. */
+const SETTLE_MS = 600;
 /** localStorage; read by index.html before the first paint. */
 const KEY = 'view';
 
@@ -72,10 +74,12 @@ async function replay(lenis: Lenis | null): Promise<void> {
   await sweep(() => {
     root.classList.remove('output');
     root.classList.add('blank');
+    lenis?.stop(); // the empty page must not scroll
     // The browser restores the scroll position on reload, so leave it at the top.
     if (lenis) lenis.scrollTo(0, { immediate: true, force: true });
     else window.scrollTo(0, 0);
   });
+  window.scrollTo(0, 0); // again, in case a touch or leftover momentum moved it
   history.replaceState(null, '', location.pathname);
   location.reload();
 }
@@ -107,29 +111,36 @@ export function mountView(getLenis: () => Lenis | null): void {
   scan.className = 'scan';
   scan.setAttribute('aria-hidden', 'true');
   document.body.append(scan);
-  // Right after the section links, so keyboard users reach it before the page's own links.
-  const nav = document.querySelector('.section-index');
-  if (nav) nav.after(btn);
-  else document.body.append(btn);
+  // Tab order follows the screen: in the draft right after the section links, in the output last.
+  const place = () => {
+    const nav = isOutput() ? null : document.querySelector('.section-index');
+    if (nav) nav.after(btn);
+    else document.body.append(btn);
+  };
+  place();
 
+  const showIt = () => {
+    showOutput(getLenis());
+    relabel();
+    place();
+  };
   let busy = false;
+  let settledAt = 0;
   btn.addEventListener('click', () => {
-    if (busy) return;
+    if (busy || performance.now() < settledAt) return;
     busy = true;
     if (isOutput()) {
       void replay(getLenis());
       return;
     }
     remember(true);
-    void sweep(() => {
-      showOutput(getLenis());
-      relabel();
-    }).finally(() => (busy = false));
+    void sweep(showIt).finally(() => {
+      busy = false;
+      settledAt = performance.now() + SETTLE_MS;
+    });
   });
   // Paper gets the output, but printing isn't choosing it for next time.
   window.addEventListener('beforeprint', () => {
-    if (isOutput()) return;
-    showOutput(getLenis());
-    relabel();
+    if (!isOutput()) showIt();
   });
 }

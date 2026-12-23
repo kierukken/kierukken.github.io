@@ -14,7 +14,8 @@
   --pencil: #6d747e;
   color-scheme: light;
 }
-.output::highlight(key-fact) { background-color: #ffc640; color: #14171c; }
+/* On the text itself: not every browser inherits highlight styles from <html>. */
+.output ::highlight(key-fact) { background-color: #ffc640; color: #14171c; }
 .output body {
   background-image: none;
   font: 400 20px/1.55 var(--display);
@@ -31,7 +32,9 @@
 .output .section-index { position: absolute; left: max(40px, calc(50vw - 520px)); right: auto; top: 28px; bottom: auto; gap: 24px; }
 .output .section-index a { border: 0; padding: 6px 0; background: none; font: 14px/1 var(--mono); color: var(--ink); text-decoration: underline; text-underline-offset: 0.3em; text-decoration-color: var(--faint); }
 .output .section-index a:hover { text-decoration-color: currentColor; }
-.output .skip-btn { font: 500 14px/1 var(--mono); padding: 13px 16px; color: var(--ink); border-color: var(--dim); }
+/* At the end of the page, where it can't cover the text. */
+.output body { position: relative; }
+.output .skip-btn { position: absolute; font: 500 14px/1 var(--mono); padding: 13px 16px; color: var(--ink); border-color: var(--dim); }
 
 .output .hero { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 0 48px; padding: 92px 0 72px; }
 .output h1 { grid-column: 1 / -1; font-size: clamp(68px, 15.2vw, 214px); line-height: 0.9; letter-spacing: -0.025em; margin: 0 0 40px -0.04em; }
@@ -41,6 +44,7 @@
 .output .hero-links a { padding: 3px 0; }
 .output .hero-links a:hover { color: var(--ink); text-decoration-thickness: 2px; }
 .output a { color: var(--ink); }
+.output :is(.meta, .skills) a:hover { color: var(--ink); text-decoration-thickness: 2px; }
 /* Amber is too faint on paper to show where the focus is. */
 .output :focus-visible { outline: 2px solid var(--ink) !important; outline-offset: 2px; }
 .output .spec-line .spec-tok.is-corrected,
@@ -93,9 +97,7 @@
   .output .page { padding: 0 22px 110px; }
   .output .section-index { left: 22px; top: 18px; gap: 20px; }
   .output .section-index a { padding: 12px 0; }
-  /* At the end of the page, where it can't cover the text. */
-  .output body { position: relative; }
-  .output .skip-btn { position: absolute; right: 16px; bottom: 16px; }
+  .output .skip-btn { right: 16px; bottom: 16px; }
   .output .hero, .output section { grid-template-columns: minmax(0, 1fr); }
   .output .hero > *, .output .hero h1 + .hero-line, .output section > *, .output section > h2 { grid-column: 1; grid-row: auto; }
   .output .hero { padding: 84px 0 44px; }

@@ -19,6 +19,9 @@ test.describe('reading the output', () => {
     await readOutput(page);
     await expect(page.locator('body')).toHaveCSS('background-color', 'rgb(241, 243, 244)');
     expect(await page.evaluate(() => CSS.highlights.get('key-fact')?.size)).toBe(5);
+    // Painted by its own rule on the token itself: not every browser inherits highlight styles.
+    const rule = await page.evaluate(() => [...document.styleSheets].flatMap((x) => [...x.cssRules]).flatMap((r) => (r instanceof CSSImportRule ? [...r.styleSheet!.cssRules] : [r])).some((r) => r.cssText.startsWith('.output ::highlight(key-fact)') && r.cssText.includes('rgb(255, 198, 64)')));
+    expect(rule).toBe(true);
     for (const s of ['.rail', '.net-strip', '.spec-hud >> nth=0']) await expect(page.locator(s)).toBeHidden();
     for (const width of [360, 850, 1280]) {
       await page.setViewportSize({ width, height: 800 });
@@ -162,6 +165,7 @@ test.describe('coming back', () => {
     });
     await page.goto('/');
     await readOutput(page);
+    await page.waitForTimeout(700); // a click right after the switch counts as a double-click
     const reloaded = page.waitForEvent('load');
     await button(page).evaluate((b: HTMLElement) => b.click());
     await reloaded;
@@ -231,4 +235,79 @@ test('map labels never collide at in-between widths, in either look', async ({ p
       expect(await hits(), `${look} at ${width}`).toEqual([]);
     }
   }
+});
+
+test('links in the output stay dark when pointed at', async ({ page }) => {
+  await returningVisitor(page);
+  await page.goto('/');
+  await readOutput(page);
+  for (const link of ['#contact dd a >> nth=0', '#research .meta a', '.hero-links a >> nth=0', '.section-index a >> nth=1']) {
+    await page.locator(link).hover();
+    await expect(page.locator(link)).toHaveCSS('color', 'rgb(20, 23, 28)');
+  }
+});
+
+test('in the output the button comes last and covers no text at any width', async ({ page }) => {
+  await returningVisitor(page);
+  await page.goto('/');
+  await readOutput(page);
+  for (const width of [375, 820, 1024, 1280, 1440]) {
+    await page.setViewportSize({ width, height: 800 });
+    for (const y of [0, 1000, 99999]) {
+      await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), y);
+      const { btn, list } = await page.evaluate(() => ({
+        btn: document.querySelector('.skip-btn')!.getBoundingClientRect().top,
+        list: document.querySelector('#contact dl')!.getBoundingClientRect().bottom,
+      }));
+      expect(btn, `${width} at ${y}`).toBeGreaterThanOrEqual(list);
+    }
+  }
+  // Tab order follows what is on screen: the last contact link, then the button.
+  await page.locator('#contact dl a').last().focus();
+  await page.keyboard.press('Tab');
+  await expect(button(page)).toBeFocused();
+});
+
+test('scrolling during the replay sweep still starts from the top with the intro', async ({ page }, info) => {
+  test.skip(info.project.name === 'mobile', 'no mouse wheel');
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('test-set')) {
+      sessionStorage.setItem('test-set', '1');
+      localStorage.setItem('view', 'output');
+    }
+  });
+  await page.goto('/');
+  await expect(button(page)).toHaveText('Generate it again');
+  await page.waitForTimeout(500);
+  const reloaded = page.waitForEvent('load');
+  await button(page).evaluate((b: HTMLElement) => b.click());
+  await page.mouse.move(400, 400);
+  for (let i = 0; i < 6; i++) {
+    await page.waitForTimeout(100);
+    await page.mouse.wheel(0, 500);
+  }
+  await reloaded;
+  await expect(html(page)).toHaveClass(/intro-on/);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+});
+
+test('a double-click does not undo itself, even without view transitions', async ({ page }) => {
+  await returningVisitor(page);
+  await page.addInitScript(() => Object.defineProperty(document, 'startViewTransition', { value: undefined }));
+  await page.goto('/');
+  await button(page).evaluate((b: HTMLElement) => {
+    b.click();
+    b.click();
+  });
+  await page.waitForTimeout(100);
+  await button(page).evaluate((b: HTMLElement) => b.click());
+  await page.waitForTimeout(500);
+  await expect(html(page)).toHaveClass(/output/);
+  expect(await page.evaluate(() => localStorage.getItem('view'))).toBe('output');
+  // A click meant for it still replays.
+  const reloaded = page.waitForEvent('load');
+  await page.waitForTimeout(300);
+  await button(page).evaluate((b: HTMLElement) => b.click());
+  await reloaded;
+  await expect(html(page)).not.toHaveClass(/output/);
 });
