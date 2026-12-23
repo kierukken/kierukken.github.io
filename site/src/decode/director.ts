@@ -40,9 +40,10 @@ const elOf = (b: Block): Element => ('para' in b ? b.para.el : b.line.el);
 export function createDirector(
   paras: DecodeParagraph[],
   /** headings: queued with the paragraphs.
-   *  hero: played by main.ts in sequence; the queue may start once its last line is being written.
+   *  hero: played by main.ts; the queue starts once its last line has begun.
+   *  quick: written at the catch-up pace, so there is something to read early.
    *  reveals: charts and details; each shows when on screen, once the text above it has started. */
-  specs: { headings?: SpecLike[]; hero?: SpecLike[]; reveals?: SpecLike[] } = {},
+  specs: { headings?: SpecLike[]; hero?: SpecLike[]; reveals?: SpecLike[]; quick?: DecodeParagraph } = {},
 ): {
   update(): void;
   completeAll(): void;
@@ -73,9 +74,9 @@ export function createDirector(
     for (const l of hero) {
       if (l.state !== 'done' && l.el.getBoundingClientRect().bottom < 0) l.complete();
     }
-    let writing = hero.filter(isPending).length;
+    let writing = 0;
     // Open while the next block may start: the hero is on its last line, and every block before is half written.
-    let open = writing === 0 || (writing === 1 && hero[hero.length - 1].state === 'generating');
+    let open = hero.length === 0 || hero[hero.length - 1].state !== 'idle';
     let firstIdle: Element | null = null;
     const inHand: DecodeParagraph[] = [];
     for (const b of blocks) {
@@ -89,7 +90,7 @@ export function createDirector(
         continue;
       }
       if (action === 'start' && open && writing < 2) {
-        if ('para' in b) void b.para.generate('full');
+        if ('para' in b) void b.para.generate(b.para === specs.quick ? 'fast' : 'full');
         else void b.line.play();
       }
       if ('para' in b ? b.para.state === 'idle' : b.line.state === 'idle') {

@@ -82,18 +82,24 @@ test('a heading is written before its text starts, even while its colour settles
   expect(p.generate).toHaveBeenCalledWith('full');
   d.destroy();
 });
-test('the page starts writing while the last hero line is still going, not before', () => {
+test('the page starts writing as soon as the last hero line has begun, not before', () => {
   const one = fakeLine(100, 'generating'), two = fakeLine(150);
   const h = fakeLine(600);
   const d = createDirector([], { headings: [h], hero: [one, two] });
   expect(h.play).not.toHaveBeenCalled();
-  one.state = 'done';
-  d.update();
-  expect(h.play).not.toHaveBeenCalled(); // second line not begun
   two.state = 'generating';
   d.update();
   expect(h.play).toHaveBeenCalled();
   expect(two.play).not.toHaveBeenCalled(); // main.ts plays the hero
+  d.destroy();
+});
+test('the first paragraph is written quickly, the rest at the normal pace', () => {
+  const a = fake(100), b = fake(300);
+  const d = createDirector([a, b], { quick: a });
+  expect(a.generate).toHaveBeenCalledWith('fast');
+  a.state = 'done';
+  d.update();
+  expect(b.generate).toHaveBeenCalledWith('full');
   d.destroy();
 });
 test('text below the first three screens is written at once and fades in when it comes on screen', () => {

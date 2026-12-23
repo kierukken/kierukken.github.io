@@ -38,14 +38,23 @@ function buildSpecLines(): Spec[] {
 
 const isHero = (l: Spec) => l.el.classList.contains('hero-line');
 
-/** Hero lines play in sequence on the opening's cue; headings are started by the director (same start line as paragraphs). */
+/** Each hero line starts this long after the one above it, while that one is still being written. */
+const HERO_STAGGER_MS = 500;
+
+/** Hero lines play overlapped on the opening's cue; headings are started by the director. */
 function startHero(lines: Spec[], cue: Promise<void>): void {
   onSkip(() => lines.forEach((l) => l.line.complete()));
   if (isSkipped() || prefersReducedMotion()) {
     lines.forEach((l) => l.line.complete());
     return;
   }
-  void lines.filter(isHero).reduce((p, l) => p.then(() => (document.hidden ? l.line.complete() : l.line.play())), cue);
+  void cue.then(() =>
+    lines.filter(isHero).forEach(({ line }, i) => {
+      const go = () => (document.hidden ? line.complete() : void line.play());
+      if (i === 0) go();
+      else setTimeout(go, i * HERO_STAGGER_MS);
+    }),
+  );
 }
 
 function currentMode(name: NameSampler, hurried: boolean): OpeningMode {
@@ -133,8 +142,8 @@ async function init(): Promise<void> {
   onSkip(() => paras.forEach((p) => p.state !== 'done' && p.complete()));
   mountSkipButton(document.body);
 
-  // Wait (capped) for webfonts so nothing reflows mid-animation. Budget: hero text final
-  // (data-text-final) within 6 s of a first load, 4.5 s after that, even with slow fonts.
+  // Wait (capped) for webfonts so nothing reflows mid-animation. Budget: tagline and first
+  // paragraph within 5 s of a first load, even with slow fonts.
   if (!prefersReducedMotion() && !isSkipped()) await Promise.race([fontsReady(), gesture]);
   await shown();
   initScroll();
@@ -147,6 +156,7 @@ async function init(): Promise<void> {
   const director = createDirector(paras, {
     headings: specLines.filter((l) => !isHero(l)).map((l) => l.line),
     reveals,
+    quick: paras[0],
     hero: specLines.filter(isHero).map((l) => l.line),
   });
 

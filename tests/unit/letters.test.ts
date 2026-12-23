@@ -26,5 +26,5 @@ test('each letter flickers through other characters and locks on the argmax', ()
 });
 test('dots, glide and letters together fit the intro budget', () => {
   expect(nameDurationMs(10)).toBe(835);
-  expect(OPENING.nameAtMs + nameDurationMs(10)).toBeLessThanOrEqual(3000);
+  expect(OPENING.nameAtMs + nameDurationMs(10)).toBeLessThanOrEqual(2500);
 });

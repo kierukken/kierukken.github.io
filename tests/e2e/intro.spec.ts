@@ -16,7 +16,7 @@ test('the name still shows if the script never loads', async ({ page }) => {
 });
 
 for (const slow of [0, 600]) {
-  test(`first load: dots, name, then hero text final within 6000 ms (fonts +${slow} ms)`, async ({ page }, info) => {
+  test(`first load: dots, name, then tagline and first paragraph within 5000 ms (fonts +${slow} ms)`, async ({ page }, info) => {
     await page.route('**/*.woff2', async (route) => {
       if (slow) await new Promise((r) => setTimeout(r, slow));
       await route.continue();
@@ -36,7 +36,11 @@ for (const slow of [0, 600]) {
     await heroFinal(page, 6000);
     const hero = Date.now() - t0;
     console.log(`FIRST LOAD ${info.project.name} fonts +${slow}: name ${named} ms, hero ${hero} ms`);
-    expect(hero).toBeLessThanOrEqual(6000);
+    await expect(page.locator('#about p[data-decode]').first()).toHaveClass(/is-final/, { timeout: 5000 });
+    const about = Date.now() - t0;
+    console.log(`FIRST PARAGRAPH ${info.project.name} fonts +${slow}: ${about} ms`);
+    expect(hero).toBeLessThanOrEqual(5000);
+    expect(about).toBeLessThanOrEqual(5000);
     expect(errors).toEqual([]);
   });
 }
@@ -135,7 +139,7 @@ test('screens and frame rate of the intro', async ({ page }, info) => {
   );
   console.log(`INTRO FPS ${info.project.name} ${JSON.stringify(fps)}`);
   // Fresh page per moment: screenshots take long enough to miss the next one.
-  for (const ms of [250, 900, 1650, 2080, 2450]) {
+  for (const ms of [250, 700, 1150, 1450, 1900]) {
     await page.evaluate(() => sessionStorage.clear());
     await page.reload();
     await expect(canvas(page)).toBeVisible();

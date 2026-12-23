@@ -43,23 +43,23 @@ test.each([['name', false], ['full', true]] as [OpeningMode, boolean][])(
   '%s (WebGL missing: %s) starts with the letters', async (mode, noGl) => {
     const t = setup(mode, noGl);
     expect(t.name.play).toHaveBeenCalledTimes(1);
-    await go(334);
+    await go(134);
     expect(t.hero()).toBe(false);
     await go(1);
     expect(t.hero()).toBe(true);
     expect(html.contains('intro-on')).toBe(false);
   });
-test('full: dots, then letters at 2050 ms, hero at 2385 ms, dots gone after the last letter', async () => {
+test('full: dots, then letters at 1550 ms, hero at 1685 ms, dots gone after the last letter', async () => {
   const t = setup('full');
   expect(html.contains('intro-on')).toBe(true);
-  await go(2049);
+  await go(1549);
   expect(t.dots.draw).toHaveBeenCalled();
   expect(t.name.play).not.toHaveBeenCalled();
   await go(1);
   expect(t.name.play).toHaveBeenCalledTimes(1);
   t.sample(3);
   expect(t.dots.resolveLetter).toHaveBeenCalledWith(3, expect.any(Number));
-  await go(334);
+  await go(134);
   expect(t.hero()).toBe(false);
   await go(1);
   expect(t.hero()).toBe(true);
@@ -74,7 +74,7 @@ test('losing the WebGL context goes straight to the letters', async () => {
   t.lose();
   expect(t.dots.destroy).toHaveBeenCalled();
   expect(t.name.play).toHaveBeenCalledTimes(1);
-  await go(335);
+  await go(135);
   expect(t.hero()).toBe(true);
   await go(5000);
   expect(t.name.play).toHaveBeenCalledTimes(1);
@@ -112,7 +112,7 @@ test('dots that throw while being set up fall back to the letters', async () => 
   let hero = false;
   void o.heroCue.then(() => (hero = true));
   expect(name.play).toHaveBeenCalledTimes(1);
-  await go(335);
+  await go(135);
   expect(hero).toBe(true);
 });
 test('slow dot setup does not eat the start of the denoise', () => {

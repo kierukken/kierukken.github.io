@@ -2,7 +2,7 @@ import { expect, test } from 'vitest';
 import { alphaBar, dotValue, stepAt } from '../../site/src/intro/denoise.ts';
 
 test('50 steps across the denoise, then it holds', () => {
-  expect([-10, 0, 800, 1600, 9000].map(stepAt)).toEqual([0, 0, 25, 50, 50]);
+  expect([-10, 0, 500, 1000, 9000].map(stepAt)).toEqual([0, 0, 25, 50, 50]);
 });
 test('starts as noise, ends exactly on the image, and only ever gets cleaner', () => {
   expect(alphaBar(0)).toBeLessThan(0.01);
