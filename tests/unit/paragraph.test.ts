@@ -64,11 +64,8 @@ test('complete() during a lingering rejection leaves no struck word', async () =
   expect(layer(p.el).textContent).toBe(text);
   expect(p.el.querySelectorAll('.tok-rej')).toHaveLength(0);
 });
-test('rewind then fast regenerate restores exact text with no rejections', async () => {
+test('fast mode writes the exact text with no rejections', async () => {
   const p = new DecodeParagraph(make(TOKS), { seed: 3 });
-  p.complete(); p.rewind();
-  expect(layer(p.el).textContent).toBe('');
-  expect(p.state).toBe('rewound');
   const seen: boolean[] = []; p.onPass((e) => seen.push(e.rejected));
   const d = p.generate('fast'); await vi.runAllTimersAsync(); await d;
   expect(layer(p.el).textContent).toBe(text);
@@ -219,7 +216,7 @@ test('across seeds, a struck draft only ever precedes a word-initial token (lead
 });
 
 // Final review #2: finished text is selectable where it is seen; the hidden copy steps aside.
-test('is-final marks a finished paragraph and is dropped while generating or rewound', async () => {
+test('is-final marks a finished paragraph and is dropped while generating', async () => {
   const p = new DecodeParagraph(make(TOKS), { seed: 7 });
   const fin = () => p.el.classList.contains('is-final');
   expect(fin()).toBe(false);
@@ -227,17 +224,28 @@ test('is-final marks a finished paragraph and is dropped while generating or rew
   expect(fin()).toBe(false);
   await vi.runAllTimersAsync(); await d;
   expect(fin()).toBe(true);
-  p.rewind();
-  expect(fin()).toBe(false);
   const f = p.generate('fast');
   expect(fin()).toBe(false);
   await vi.runAllTimersAsync(); await f;
   expect(fin()).toBe(true);
-  p.rewind();
   p.complete();
   expect(fin()).toBe(true);
 });
 test('css: a finished layer is selectable and its sr-text is not (no double copy)', () => {
   expect(decodeCss).toMatch(/\.decode-para\.is-final\s+\.decode-layer\s*\{[^}]*user-select:\s*text/);
   expect(decodeCss).toMatch(/\.decode-para\.is-final\s+\.sr-text\s*\{[^}]*user-select:\s*none/);
+});
+test('progress runs from 0 to 1 as the text is written', async () => {
+  const p = new DecodeParagraph(make(TOKS), { seed: 7 });
+  expect(p.progress).toBe(0);
+  const d = p.generate('full');
+  const seen: number[] = [];
+  while (p.state === 'generating') {
+    await vi.advanceTimersToNextTimerAsync();
+    seen.push(p.progress);
+  }
+  await d;
+  expect(seen).toEqual([...seen].sort((a, b) => a - b));
+  expect(seen.some((x) => x > 0.3 && x < 0.7)).toBe(true);
+  expect(p.progress).toBe(1);
 });

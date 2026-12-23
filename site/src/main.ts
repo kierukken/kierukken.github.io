@@ -145,7 +145,8 @@ async function init(): Promise<void> {
   const { heroCue } = playOpening({ mode, name, makeDots: (onLost) => makeDots(name, onLost) });
   startHero(specLines, heroCue);
   const director = createDirector(paras, {
-    headings: [...specLines.filter((l) => !isHero(l)).map((l) => l.line), ...reveals],
+    headings: specLines.filter((l) => !isHero(l)).map((l) => l.line),
+    reveals,
     hero: specLines.filter(isHero).map((l) => l.line),
   });
 

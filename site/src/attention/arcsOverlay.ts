@@ -42,7 +42,7 @@ export class ArcsOverlay {
     this.unsubs.push(p.onPass((e) => this.onPass(e)));
   }
 
-  /** Curve between two tokens from live rects, or null if either element is gone (rewind). */
+  /** Curve between two tokens from live rects, or null if either element is gone. */
   endpoints(p: DecodeParagraph, from: number, to: number, above = true): Curve | null {
     const a = p.tokenEl(from);
     const b = p.tokenEl(to);
@@ -61,7 +61,7 @@ export class ArcsOverlay {
   }
 
   private onPass(e: PassEvent): void {
-    if (e.mode === 'fast' || isSkipped() || prefersReducedMotion()) return; // no arcs on regeneration
+    if (e.mode === 'fast' || isSkipped() || prefersReducedMotion()) return; // no arcs once hurried
     const t = e.last;
     const tokens = e.para.tokens;
     if (t <= 0 || t >= tokens.length) return;

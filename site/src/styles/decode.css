@@ -109,3 +109,13 @@
   .tok, .tok-rej { animation: none; }
   .tok-box rect { animation: none; stroke-dashoffset: 0; }
 }
+
+/* Text that isn't generated in front of the reader: already there, fading in as it comes on screen. */
+.fill-wait { opacity: 0; }
+.fill-in { animation: fill-in 300ms ease-out both; }
+@keyframes fill-in {
+  from { opacity: 0; }
+}
+@media print {
+  .fill-wait, .reveal.is-waiting { opacity: 1; }
+}

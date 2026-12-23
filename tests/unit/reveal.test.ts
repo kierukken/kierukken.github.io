@@ -15,7 +15,7 @@ const make = () => {
   return new Reveal(el);
 };
 
-test('hidden until played, and holds the queue until it has finished', () => {
+test('hidden until played, then done once its entrance has finished', () => {
   const r = make();
   expect(r.el.classList.contains('is-waiting')).toBe(true);
   r.play();

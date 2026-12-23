@@ -2,10 +2,10 @@ import { onSkip } from '../core/skip.ts';
 import { prefersReducedMotion } from '../core/motion.ts';
 import type { SpecLike } from '../decode/director.ts';
 
-/** How long a block holds the queue: long enough for its last bar to grow. */
+/** How long the entrance takes: long enough for the last bar to grow. */
 export const REVEAL_MS = 900;
 
-/** A block that isn't prose (details line, chart, link): waits its turn in the director's queue, then fades in. */
+/** A block that isn't prose (details line, chart, link): fades in when it comes on screen. */
 export class Reveal implements SpecLike {
   state: SpecLike['state'] = 'idle';
   private timer = 0;

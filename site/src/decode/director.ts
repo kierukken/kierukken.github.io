@@ -4,44 +4,39 @@ import { getVelocity } from '../core/scroll.ts';
 import type { DecodeParagraph, ParaState } from './paragraph.ts';
 
 export type Geo = {
+  /** Relative to the viewport. */
   top: number;
   bottom: number;
   vh: number;
+  scrollY: number;
   velocity: number;
-  /** The page can't scroll any further down. */
-  atEnd?: boolean;
 };
-export type Action = 'start-full' | 'start-fast' | 'hurry' | 'complete' | 'rewind' | 'none';
+export type Action = 'start' | 'hurry' | 'complete' | 'none';
 
-/** Dead-band (px/s): upward drift slower than this never rewinds. */
-export const REWIND_VELOCITY = -60;
-/** Scrolling faster than this (px/s) is a flick: nothing starts, and what is generating completes. */
+/** Text in the first screens is generated in front of the reader; everything below just fades in. */
+export const ANIMATED_SCREENS = 2;
+/** The next block starts once the one being written is this far along: two at a time, never more. */
+export const OVERLAP_AT = 0.5;
+/** Scrolling faster than this (px/s) is a flick: what is generating completes. */
 export const FLICK_VELOCITY = 3000;
-/** A block starts (and regenerates) once its top is this far down the viewport: properly on screen. */
-export const START_LINE = 0.8;
-/** Rewind only once off-screen by a margin: visible text never disappears, and it never alternates with a start. */
-export const REWIND_LINE = 1.1;
-/** A block whose top is above this is about to leave the screen: finish it quickly. */
-export const HURRY_LINE = 0.1;
+/** A reader who has scrolled a block this far up shouldn't wait for it: it fills in at once. */
+export const FILL_LINE = 0.6;
+/** A block being written this far up is being read or about to leave: finish it quickly. */
+export const HURRY_LINE = 0.3;
 
-/** Pure scroll rules; first match wins. */
+/** Pure rules; first match wins. Text never disappears again once written. */
 export function decideAction(state: ParaState, g: Geo): Action {
-  if ((state === 'idle' || state === 'rewound' || state === 'generating') && g.bottom < 0) {
-    return 'complete';
+  if (state === 'done') return 'none';
+  if (g.bottom < 0) return 'complete';
+  if (state === 'generating') {
+    if (Math.abs(g.velocity) > FLICK_VELOCITY) return 'complete';
+    return g.top < g.vh * HURRY_LINE ? 'hurry' : 'none';
   }
-  const flick = Math.abs(g.velocity) > FLICK_VELOCITY;
-  if (state === 'generating' && flick) return 'complete';
-  if (state === 'generating' && g.top < g.vh * HURRY_LINE) return 'hurry';
-  // At the end of the page the last blocks can't scroll up to the start line: visible is enough.
-  const reached = !flick && g.top < g.vh * (g.atEnd ? 1 : START_LINE);
-  if (state === 'idle' && reached) return 'start-full';
-  // Regenerate only when not scrolling up: the reader is coming back down to it.
-  if (state === 'rewound' && reached && g.velocity >= 0) return 'start-fast';
-  if (state === 'done' && g.top > g.vh * REWIND_LINE && g.velocity < REWIND_VELOCITY) {
-    return 'rewind';
-  }
-  return 'none';
+  if (g.scrollY > 0 && g.top < g.vh * FILL_LINE) return 'complete';
+  return isAnimated(g) ? 'start' : 'none';
 }
+
+const isAnimated = (g: Pick<Geo, 'top' | 'scrollY' | 'vh'>) => g.top + g.scrollY < g.vh * ANIMATED_SCREENS;
 
 /** A speculative line (hero tagline or section heading) as the director sees it. */
 export type SpecLike = {
@@ -58,15 +53,15 @@ type Block = { para: DecodeParagraph } | { line: SpecLike };
 const elOf = (b: Block): Element => ('para' in b ? b.para.el : b.line.el);
 
 /**
- * Generates the page one block at a time, in page order: hero, then each heading and paragraph once
- * the reader reaches it and the block before it has finished.
+ * Generates the first screens ahead of the reader, two blocks at a time in page order. Below that the
+ * text is already there and fades in as it comes on screen.
  */
 export function createDirector(
   paras: DecodeParagraph[],
-  /** headings: queued with the paragraphs, completed when scrolled past.
-   *  hero: played by main.ts in sequence; the director only completes them (scrolled past, deep link,
-   *  skip) and holds the queue until they are written. */
-  specs: { headings?: SpecLike[]; hero?: SpecLike[] } = {},
+  /** headings: queued with the paragraphs.
+   *  hero: played by main.ts in sequence; the queue may start once its last line is being written.
+   *  reveals: charts and details; each shows when on screen, once the text above it has started. */
+  specs: { headings?: SpecLike[]; hero?: SpecLike[]; reveals?: SpecLike[] } = {},
 ): {
   update(): void;
   completeAll(): void;
@@ -76,44 +71,69 @@ export function createDirector(
   let finished = false; // skip / reduced motion: everything is final, nothing more to decide
   const headings = specs.headings ?? [];
   const hero = specs.hero ?? [];
+  const reveals = specs.reveals ?? [];
+  const inOrder = (a: Element, b: Element) =>
+    a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
   const blocks: Block[] = [...headings.map((line) => ({ line })), ...paras.map((para) => ({ para }))].sort((a, b) =>
-    elOf(a).compareDocumentPosition(elOf(b)) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+    inOrder(elOf(a), elOf(b)),
   );
+  /** Written, but still below the screen: invisible until its fade. */
+  let unseen: Element[] = [];
 
   function update(): void {
     if (finished) return;
     const vh = window.innerHeight;
+    const scrollY = window.scrollY;
     const velocity = getVelocity();
-    const atEnd = window.scrollY + vh >= document.documentElement.scrollHeight - 2;
+    unseen = unseen.filter((el) => {
+      if (el.getBoundingClientRect().top >= vh) return true;
+      el.classList.replace('fill-wait', 'fill-in');
+      return false;
+    });
     for (const l of hero) {
       if (l.state !== 'done' && l.el.getBoundingClientRect().bottom < 0) l.complete();
     }
-    // The queue is held by the first block still being written, or not reached yet.
-    let held = hero.some(isPending);
+    let writing = hero.filter(isPending).length;
+    // Open while the next block may start: the hero is on its last line, and every block before is half written.
+    let open = writing === 0 || (writing === 1 && hero[hero.length - 1].state === 'generating');
+    let firstIdle: Element | null = null;
     for (const b of blocks) {
-      const r = elOf(b).getBoundingClientRect();
-      const state = 'para' in b ? b.para.state : b.line.state;
-      const action = decideAction(state, { top: r.top, bottom: r.bottom, vh, velocity, atEnd });
-      if ('line' in b) {
-        if (action === 'complete') b.line.complete();
-        else if (action === 'start-full' && !held) void b.line.play();
-        held ||= isPending(b.line);
+      const before = 'para' in b ? b.para.state : b.line.state;
+      if (before === 'done') continue;
+      const el = elOf(b);
+      const r = el.getBoundingClientRect();
+      const action = decideAction(before, { top: r.top, bottom: r.bottom, vh, scrollY, velocity });
+      if (action === 'complete') {
+        ('para' in b ? b.para : b.line).complete();
+        if (before === 'idle') el.classList.add('fill-in');
         continue;
       }
-      const p = b.para;
-      if (action === 'complete') p.complete();
-      else if (action === 'hurry') p.hurry();
-      else if (action === 'rewind') p.rewind();
-      else if (action === 'start-full' && !held) void p.generate('full');
-      else if (action === 'start-fast' && !held) void p.generate('fast');
-      held ||= p.state !== 'done';
+      if (action === 'start' && open && writing < 2) {
+        if ('para' in b) void b.para.generate('full');
+        else void b.line.play();
+      } else if (action === 'hurry' && 'para' in b) b.para.hurry();
+      if ('para' in b ? b.para.state === 'idle' : b.line.state === 'idle') {
+        firstIdle ??= el;
+        open = false;
+      } else if ('para' in b ? b.para.state !== 'done' : isPending(b.line)) {
+        writing++;
+        if (!('para' in b) || b.para.progress < OVERLAP_AT) open = false;
+      }
+    }
+    for (const l of reveals) {
+      if (l.state !== 'idle') continue;
+      const r = l.el.getBoundingClientRect();
+      if (r.bottom < 0) l.complete();
+      else if (r.top < vh && !(firstIdle && inOrder(firstIdle, l.el) < 0)) void l.play();
     }
   }
 
   function completeAll(): void {
     finished = true;
     for (const p of paras) if (p.state !== 'done') p.complete();
-    for (const l of [...hero, ...headings]) l.complete();
+    for (const l of [...hero, ...headings, ...reveals]) l.complete();
+    for (const el of unseen) el.classList.remove('fill-wait');
+    unseen = [];
   }
 
   function completeAbove(el: Element): void {
@@ -121,7 +141,7 @@ export function createDirector(
     for (const p of paras) {
       if (p.state !== 'done' && p.el.getBoundingClientRect().top < limit) p.complete();
     }
-    for (const l of [...hero, ...headings]) {
+    for (const l of [...hero, ...headings, ...reveals]) {
       if (l.state !== 'done' && l.el.getBoundingClientRect().top < limit) l.complete();
     }
   }
@@ -155,6 +175,16 @@ export function createDirector(
         /* malformed hash */
       }
       if (target) completeAbove(target);
+    }
+    // Nobody waits for text further down: write it all now and let it fade in when reached.
+    const cut = window.innerHeight * ANIMATED_SCREENS - window.scrollY;
+    const below = blocks.filter((b) => elOf(b).getBoundingClientRect().top >= cut);
+    for (const b of below) {
+      const item = 'para' in b ? b.para : b.line;
+      if (item.state === 'done') continue;
+      item.complete();
+      elOf(b).classList.add('fill-wait');
+      unseen.push(elOf(b));
     }
     update();
   }

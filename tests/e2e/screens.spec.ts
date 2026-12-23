@@ -30,13 +30,13 @@ test('hero done', async ({ page }, info) => {
 });
 
 /**
- * Put About's first paragraph just below mid-screen (past the start line),
+ * Put About's first paragraph below mid-screen (higher up it would just fill in),
  * then reload: the browser restores the position, so no jump reads as a fast flick (which completes).
  */
 async function aboutInView(page: Page): Promise<void> {
   await page.evaluate(() => {
     const p = document.querySelector('#about p[data-decode]')!;
-    const y = window.scrollY + p.getBoundingClientRect().top - window.innerHeight * 0.55;
+    const y = window.scrollY + p.getBoundingClientRect().top - window.innerHeight * 0.7;
     window.scrollTo({ top: Math.max(0, y), behavior: 'instant' });
   });
   await page.waitForTimeout(100);

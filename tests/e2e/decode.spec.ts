@@ -27,9 +27,8 @@ const lengthen = (page: Page) =>
     document.querySelector('.main-col')!.append(d);
   });
 
-test('scrolling decodes About and it ends with exact text', async ({ page }) => {
+test('About is written without scrolling and ends with exact text', async ({ page }) => {
   await page.goto('/');
-  await scrollToFrac(page, '#about p[data-decode]', 0.4);
   const layer = page.locator('#about p[data-decode] .decode-layer').first();
   await expect(layer).toContainText(ABOUT, { timeout: 12000 });
   // Hero, heading, then one paragraph after another (~5 s each incl. a struck draft's linger).
@@ -37,7 +36,6 @@ test('scrolling decodes About and it ends with exact text', async ({ page }) => 
   const exact = async (p: typeof first) =>
     expect(p.locator('.decode-layer')).toHaveText((await p.locator('.sr-text').textContent())!, { timeout: 12000 });
   await exact(first);
-  await scrollToFrac(page, '#about p[data-decode]:last-of-type', 0.5); // off-screen on phones until now
   await exact(second);
   await expect(page.locator('#about .tok-rej')).toHaveCount(0);
 });
@@ -79,7 +77,6 @@ test('content exists without JavaScript', async ({ browser }) => {
 });
 test('skip pressed while a struck draft lingers leaves no struck word behind', async ({ page }) => {
   await page.goto('/');
-  await scrollToFrac(page, '#about p[data-decode]', 0.5);
   await expect(page.locator('.decode-layer .tok-rej').first()).toBeAttached({ timeout: 15000 });
   await page.getByRole('button', { name: 'Skip to output' }).click();
   await expect(page.locator('.tok-rej')).toHaveCount(0);
@@ -158,7 +155,6 @@ test('the About heading has text whenever its first paragraph has tokens', async
     requestAnimationFrame(tick);
   });
   await page.goto('/');
-  await scrollToFrac(page, '#about p[data-decode]', 0.5);
   await page.waitForFunction(() => (window as unknown as { __paraSeen: boolean }).__paraSeen, null, { timeout: 12000 });
   await page.waitForTimeout(1500);
   expect(await page.evaluate(() => (window as unknown as { __headingLate: number }).__headingLate)).toBe(0);
@@ -208,38 +204,52 @@ test('drag-selecting a finished paragraph selects its text; select-all has each 
     expect(all.split(text).length - 1).toBe(1);
 });
 
-test('nothing below the reader is written early', async ({ page }) => {
-  await page.goto('/');
-  await expect(page.locator('[data-spec="hero-2"]')).toHaveClass(/is-complete/, { timeout: 7000 });
-  await page.waitForTimeout(1000);
-  await expect(page.locator('#next .decode-layer .tok')).toHaveCount(0);
-  await expect(page.locator('#next h2 .spec-layer')).toHaveText('');
-});
-
-test('blocks generate one at a time and all finish by the end of the page, with the net in view', async ({ page }, info) => {
-  test.setTimeout(60000);
+test('the first two screens are written ahead, two blocks at a time, without scrolling', async ({ page }, info) => {
   await page.addInitScript(() => {
-    const w = window as unknown as { __early: string[] };
-    w.__early = [];
+    const w = window as unknown as { __max: number };
+    w.__max = 0;
     const tick = () => {
-      // Every block before one that has text must itself be finished.
-      const blocks = [...document.querySelectorAll('.hero-line, h2[data-spec], p[data-decode], [data-reveal]')];
-      const started = blocks.map((b) => b.matches('.reveal:not(.is-waiting)') || !!b.querySelector('.decode-layer .tok, .spec-layer .spec-tok'));
-      const last = started.lastIndexOf(true);
-      blocks.slice(0, Math.max(0, last)).forEach((b, i) => {
-        if (!b.matches('.is-final, [data-text-final], .reveal.is-complete')) w.__early.push(`${last} started before ${i} finished`);
-      });
+      const busy = [...document.querySelectorAll('p[data-decode]')].filter((p) => p.querySelector('.decode-layer .tok') && !p.matches('.is-final'));
+      w.__max = Math.max(w.__max, busy.length);
       requestAnimationFrame(tick);
     };
     requestAnimationFrame(tick);
   });
   await page.goto('/');
+  const animated = page.locator('p[data-decode]:not(.fill-wait)');
+  await expect(page.locator('p.fill-wait').first()).toBeAttached({ timeout: 5000 });
+  const t0 = Date.now();
+  expect(await animated.count()).toBeGreaterThanOrEqual(3);
+  for (const p of await animated.all()) await expect(p).toHaveClass(/is-final/, { timeout: 15000 });
+  console.log(`AHEAD ${info.project.name}: ${await animated.count()} paragraphs in ${Date.now() - t0} ms`);
+  expect(await page.evaluate(() => scrollY)).toBe(0);
+  expect(await page.evaluate(() => (window as unknown as { __max: number }).__max)).toBe(2);
+});
+test('a reader who scrolls straight away never sees a blank line for long', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.locator('p.fill-wait').first()).toBeAttached({ timeout: 5000 });
+  await page.evaluate(() => {
+    const w = window as unknown as { __blank: Record<string, number>; __worst: number };
+    w.__blank = {};
+    w.__worst = 0;
+    const tick = (now: number) => {
+      // Text in the upper half of the screen must be there.
+      document.querySelectorAll('h2, p[data-decode]').forEach((b, i) => {
+        const r = b.getBoundingClientRect();
+        const inView = r.top > 0 && r.top < innerHeight * 0.5;
+        const empty = !b.querySelector('.decode-layer .tok, .spec-layer .spec-tok') || getComputedStyle(b).opacity === '0';
+        if (!inView || !empty) return void delete w.__blank[i];
+        w.__blank[i] ??= now;
+        w.__worst = Math.max(w.__worst, now - w.__blank[i]);
+      });
+      requestAnimationFrame(tick);
+    };
+    requestAnimationFrame(tick);
+  });
   await scrollToFrac(page, '#contact dl', 0); // as far as the page goes
-  const paras = await page.locator('p[data-decode]').all();
-  for (const p of paras) await expect(p).toHaveClass(/is-final/, { timeout: 12000 });
-  await expect(page.locator('.reveal:not(.is-complete)')).toHaveCount(0);
-  expect(await page.evaluate(() => (window as unknown as { __early: string[] }).__early)).toEqual([]);
-  await expect(page.locator(info.project.name === 'desktop' ? '.net-panel' : '.net-strip')).toBeInViewport({ ratio: 1 });
+  expect(await page.evaluate(() => (window as unknown as { __worst: number }).__worst)).toBeLessThan(100);
+  await expect(page.locator('.fill-wait, .reveal.is-waiting')).toHaveCount(0);
+  for (const p of await page.locator('p[data-decode]').all()) await expect(p).toHaveClass(/is-final/);
 });
 
 test('the net stays beside the reader all the way down a long page', async ({ page }, info) => {
@@ -253,16 +263,12 @@ test('the net stays beside the reader all the way down a long page', async ({ pa
   }
 });
 
-test('research: read in order, the chart waits for the text above it, then shows the real numbers', async ({ page }) => {
+test('research: the chart appears when reached and shows the real numbers', async ({ page }) => {
   await page.goto('/');
-  await scrollToFrac(page, '#research .meta', 0.3);
   const chart = page.locator('#research figure');
-  const intro = page.locator('#research p[data-decode]').first();
-  await expect(intro.locator('.decode-layer .tok').first()).toBeAttached({ timeout: 15000 });
   await expect(chart).toHaveClass(/is-waiting/);
-  await expect(intro).toHaveClass(/is-final/, { timeout: 12000 });
   await scrollToFrac(page, '#research figure', 0.2);
-  await expect(chart).toHaveClass(/is-complete/, { timeout: 5000 });
+  await expect(chart).toHaveClass(/is-complete/, { timeout: 3000 });
   await page.waitForTimeout(600); // colours settle
   await page.screenshot({ path: `test-results/screens/${test.info().project.name}-research.png` });
   const rows = await chart.locator('tr').evaluateAll((trs) =>
@@ -307,11 +313,11 @@ test('project map: every point leads to its project, and no labels collide or le
   await page.locator('#steals').scrollIntoViewIfNeeded();
   await expect.poll(() => page.locator('#steals img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1386);
 });
-test('picking a point on the map jumps there and writes that project', async ({ page }) => {
+test('picking a point on the map jumps there and that project is ready', async ({ page }) => {
   await page.goto('/#next');
-  await expect(page.locator('.map')).toHaveClass(/is-complete/, { timeout: 15000 });
+  await expect(page.locator('.map')).toHaveClass(/is-complete/, { timeout: 5000 });
   await page.locator('.map a', { hasText: 'Steals' }).click();
-  await expect(page.locator('#steals p[data-decode]')).toHaveClass(/is-final/, { timeout: 15000 });
+  await expect(page.locator('#steals p[data-decode]')).toHaveClass(/is-final/, { timeout: 1000 });
   await expect(page.locator('#steals h4')).toBeInViewport();
 });
 

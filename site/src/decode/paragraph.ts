@@ -3,7 +3,7 @@ import { makeCandidates, makeRejectedDraft, type Candidate } from './candidates.
 import { planPasses } from './schedule.ts';
 import { T, passDurationMs, type DecodeMode, type Pass } from './timing.ts';
 
-export type ParaState = 'idle' | 'generating' | 'done' | 'rewound';
+export type ParaState = 'idle' | 'generating' | 'done';
 
 export type PassEvent = {
   para: DecodeParagraph;
@@ -57,6 +57,7 @@ export class DecodeParagraph {
   private runId = 0;
   private rejLive = new Set<HTMLElement>();
   private finishing = false;
+  private shown = 0;
 
   constructor(el: HTMLElement, opts: { seed?: number; pool?: string[] } = {}) {
     this.el = el;
@@ -99,6 +100,12 @@ export class DecodeParagraph {
 
   get state(): ParaState {
     return this._state;
+  }
+
+  /** Share of the text written so far, 0–1. */
+  get progress(): number {
+    if (this._state === 'done') return 1;
+    return this.tokens.length ? this.shown / this.tokens.length : 1;
   }
 
   tokenEl(i: number): HTMLElement | null {
@@ -182,14 +189,6 @@ export class DecodeParagraph {
     this.finishPending();
   }
 
-  rewind(): void {
-    this.cancelTimers();
-    this.runId++;
-    this.clearLayer();
-    this.setState('rewound');
-    this.finishPending();
-  }
-
   // ---- internals -------------------------------------------------------
 
   /** `is-final`: the layer shows exactly the source text, so it (not the hidden copy) takes selection. */
@@ -222,6 +221,7 @@ export class DecodeParagraph {
   }
 
   private clearLayer(): void {
+    this.shown = 0;
     this.layer.textContent = '';
     this.tokEls = this.tokens.map(() => null);
   }
@@ -271,6 +271,7 @@ export class DecodeParagraph {
     const tok = this.makeTok(i);
     this.layer.append(tok);
     this.tokEls[i] = tok;
+    this.shown++;
     if (!animate) {
       tok.classList.add('is-done', 'is-gone');
       return;
