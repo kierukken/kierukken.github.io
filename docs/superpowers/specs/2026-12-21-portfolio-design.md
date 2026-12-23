@@ -111,7 +111,7 @@ Used ONLY on the hero tagline and section headings.
 - **Target model:** a single verification scanline (amber, slight glow) sweeps the drafts. Accepted tokens become solid amber ink; the first mismatch is struck through, replaced by the target's token, and all later drafts dissolve back into dots.
 - **HUD:** `draft 125M · target 7B · k=4 · accepted 3/4 · 2.3× speedup` (scripted, values vary per heading within realistic ranges).
 - **Scripted story corrections**, e.g.:
-  - "I'm interested in tech" → "I'm interested in AI"
+  - "I did ML research on clean" → "I did ML research on mislabeled data." (was "I'm interested in AI" until Dec 23 2026)
   - "built a 7B model" → "distilled a 7B model into 125M"
   - "looking for a job" → "looking for a 2027 co-op" (languages move to Skills)
   These are slower and readable. Only here, never in body text.

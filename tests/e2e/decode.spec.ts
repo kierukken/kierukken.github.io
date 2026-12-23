@@ -45,7 +45,7 @@ test('skip renders everything final at once', async ({ page }) => {
   for (const p of await page.locator('p[data-decode]').all())
     expect(await p.locator('.decode-layer').textContent()).toBe(await p.locator('.sr-text').textContent());
   await expect(page.locator('.tok-rej')).toHaveCount(0);
-  await expect(page.locator('[data-spec="hero-1"] .spec-layer')).toHaveText("I'm interested in AI.");
+  await expect(page.locator('[data-spec="hero-1"] .spec-layer')).toHaveText('I did ML research on mislabeled data.');
 });
 test('reduced motion shows final content on load', async ({ browser }) => {
   const page = await (await browser.newContext({ reducedMotion: 'reduce' })).newPage();
@@ -104,7 +104,7 @@ test('section index and skip are reachable by keyboard with an amber focus ring'
   await page.keyboard.press('Enter');
   await expect(page.getByRole('button', { name: 'Generate it again' })).toBeVisible();
 });
-const HERO_FINAL = ["I'm interested in AI.", 'CS at Western · looking for a 2027 co-op.'];
+const HERO_FINAL = ['I did ML research on mislabeled data.', 'CS at Western · looking for a 2027 co-op.'];
 const LEFTOVER = '.hero .is-struck, .hero .is-draft, .hero .spec-ghosts, .hero .is-dissolving';
 
 /** Hero text final (data-text-final, exact text, no leftovers) within 4500 ms of navigation, the
@@ -180,7 +180,7 @@ test('drag-selecting a finished paragraph selects its text; select-all has each 
     expect(sel.length).toBeGreaterThan(3);
     expect(final).toContain(sel);
   };
-  await dragSpec('hero-1', "I'm interested in AI.");
+  await dragSpec('hero-1', 'I did ML research on mislabeled data.');
   await dragSpec('projects', 'Selected projects');
   const para = page.locator('#about p[data-decode]').first();
   await para.scrollIntoViewIfNeeded();
@@ -202,7 +202,7 @@ test('drag-selecting a finished paragraph selects its text; select-all has each 
     const text = (await p.locator('.sr-text').textContent())!;
     expect(all.split(text).length - 1).toBe(1);
   }
-  for (const text of ["I'm interested in AI.", 'Selected projects'])
+  for (const text of ['I did ML research on mislabeled data.', 'Selected projects'])
     expect(all.split(text).length - 1).toBe(1);
 });
 
@@ -221,7 +221,8 @@ test('the first three screens are written ahead, two blocks at a time, without s
   const animated = page.locator('p[data-decode]:not(.fill-wait)');
   await expect(page.locator('p.fill-wait').first()).toBeAttached({ timeout: 5000 });
   const t0 = Date.now();
-  expect(await animated.count()).toBeGreaterThanOrEqual(5);
+  // Phones fit one fewer: the hero lines wrap there.
+  expect(await animated.count()).toBeGreaterThanOrEqual(info.project.name === 'mobile' ? 4 : 5);
   for (const p of await animated.all()) await expect(p).toHaveClass(/is-final/, { timeout: 20000 });
   console.log(`AHEAD ${info.project.name}: ${await animated.count()} paragraphs in ${Date.now() - t0} ms`);
   expect(await page.evaluate(() => scrollY)).toBe(0);

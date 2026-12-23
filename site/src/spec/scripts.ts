@@ -4,17 +4,17 @@ import type { SpecScript } from './script.ts';
 export const SCRIPTS: Record<string, SpecScript> = {
   'hero-1': {
     id: 'hero-1',
-    final: "I'm interested in AI.",
+    final: 'I did ML research on mislabeled data.',
     passes: [
       {
-        // Reads "I'm interested in tech" before the verifier strikes "tech" and writes "AI".
-        drafts: ["I'm", ' interested', ' in', ' tech'],
+        // Reads "I did ML research on clean" before the verifier strikes "clean" and writes "mislabeled".
+        drafts: ['I did', ' ML research', ' on', ' clean'],
         accept: 3,
-        correction: ' AI',
-        ghosts: [[' software'], [' games'], [' data']],
+        correction: ' mislabeled',
+        ghosts: [[' labeled'], [' public'], [' text']],
         story: true,
       },
-      { drafts: ['.'], accept: 1 },
+      { drafts: [' data.'], accept: 1 },
     ],
     hud: { draft: '125M', target: '7B', k: 4, speedup: 2.3 },
   },
