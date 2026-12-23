@@ -2,13 +2,14 @@ import { expect, test } from 'vitest';
 import { createRng } from '../../site/src/core/rng.ts';
 import { planLetters } from '../../site/src/intro/letters.ts';
 import { OPENING, nameDurationMs } from '../../site/src/intro/timing.ts';
+import { RESOLVE_MS } from '../../site/src/intro/opening.ts';
 
 const plan = planLetters('Charlie Qiu', createRng(3));
 
 test('samples the ten letters in order, skipping the space', () => {
   expect(plan.map((l) => l.char).join('')).toBe('CharlieQiu');
   expect(plan.map((l) => l.index)).toEqual([0, 1, 2, 3, 4, 5, 6, 8, 9, 10]);
-  expect(plan.map((l) => l.at)).toEqual(Array.from({ length: 10 }, (_, i) => i * 65));
+  expect(plan.map((l) => l.at)).toEqual(Array.from({ length: 10 }, (_, i) => i * 45));
 });
 test('each letter flickers through other characters and locks on the argmax', () => {
   for (const l of plan) {
@@ -25,6 +26,8 @@ test('each letter flickers through other characters and locks on the argmax', ()
   }
 });
 test('dots, glide and letters together fit the intro budget', () => {
-  expect(nameDurationMs(10)).toBe(835);
-  expect(OPENING.nameAtMs + nameDurationMs(10)).toBeLessThanOrEqual(2500);
+  expect(nameDurationMs(10)).toBe(605);
+  // The whole intro, the last dots included, is over within 2 s.
+  expect(OPENING.nameAtMs + nameDurationMs(10) + RESOLVE_MS).toBeLessThan(2000);
+  expect(OPENING.nameAtMs).toBe(OPENING.denoiseMs + OPENING.holdMs + OPENING.glideMs);
 });

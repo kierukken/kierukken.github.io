@@ -1,6 +1,5 @@
 import { isSkipped, onSkip } from '../core/skip.ts';
 import { prefersReducedMotion } from '../core/motion.ts';
-import { SpecHud } from './hud.ts';
 import { ghostsFor, type SpecScript } from './script.ts';
 import { buildTimeline, TL, type SpecEvent } from './timeline.ts';
 
@@ -19,14 +18,11 @@ export class SpecLine {
   readonly el: HTMLElement;
   private script: SpecScript;
   private layer: HTMLElement;
-  private hud: SpecHud;
   private timers = new Set<number>();
   private toks: HTMLElement[][];
   private running = false;
   private finished = false;
   private resolve: (() => void) | null = null;
-  private acc = 0;
-  private prop = 0;
   private unsub: () => void;
   private onVis = (): void => {
     if (document.hidden && this.running) this.complete();
@@ -52,8 +48,6 @@ export class SpecLine {
     this.layer.className = 'spec-layer';
     this.layer.setAttribute('aria-hidden', 'true');
     el.append(sr, sizer, this.layer);
-    this.hud = new SpecHud(el);
-    this.hud.reserve(script);
     this.unsub = onSkip(() => this.complete());
   }
 
@@ -96,16 +90,11 @@ export class SpecLine {
     this.timers.forEach((t) => clearTimeout(t));
     this.timers.clear();
     const frag = document.createDocumentFragment();
-    let acc = 0;
-    let prop = 0;
     for (const p of this.script.passes) {
-      acc += p.accept;
-      prop += p.drafts.length;
       p.drafts.slice(0, p.accept).forEach((d) => frag.append(tokSpan('is-settled', d)));
       if (p.accept < p.drafts.length && p.correction !== undefined) frag.append(tokSpan('is-settled is-corrected', p.correction));
     }
     this.layer.replaceChildren(frag);
-    this.hud.update(acc, prop, this.script);
     this.markTextFinal();
     this.el.classList.add('is-complete');
     this.resolve?.();
@@ -172,11 +161,6 @@ export class SpecLine {
         this.at(SETTLE_AFTER_ACCEPT_MS, () => tok.classList.add('is-settled'));
         break;
       }
-      case 'hud':
-        this.acc += p.accept;
-        this.prop += p.drafts.length;
-        this.hud.update(this.acc, this.prop, this.script);
-        break;
       case 'reject':
         if (tok) this.reject(tok, e, p.correction ?? '', p.story ? TL.storyHoldMs : 0);
         break;
@@ -215,7 +199,7 @@ export class SpecLine {
     this.at(hold + REPLACE_AFTER_STRIKE_MS, () => {
       const c = tokSpan('is-accepted is-corrected', correction);
       // Lift the struck word out of flow where it stands before the correction lands, so the two
-      // never share the line (at ~360 px "Selected work projects" would wrap onto the HUD).
+      // never share the line (at ~360 px "Selected work projects" would wrap onto a second line).
       tok.style.left = `${tok.offsetLeft}px`;
       tok.style.top = `${tok.offsetTop}px`;
       tok.after(c);

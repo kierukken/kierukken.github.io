@@ -116,7 +116,11 @@ export function createDotField(d: {
   const label = document.createElement('div');
   label.className = 'intro-step';
   label.setAttribute('aria-hidden', 'true');
-  document.body.append(canvas, label);
+  const hint = document.createElement('div');
+  hint.className = 'intro-hint';
+  hint.setAttribute('aria-hidden', 'true'); // the page's text is already there for screen readers
+  hint.textContent = matchMedia('(pointer: coarse)').matches || d.width < 820 ? 'Tap to skip' : 'Press any key to skip';
+  document.body.append(canvas, label, hint);
   let alive = true;
   canvas.addEventListener('webglcontextlost', () => alive && d.onLost());
 
@@ -142,6 +146,7 @@ export function createDotField(d: {
       alive = false;
       canvas.remove();
       label.remove();
+      hint.remove();
       gl.getExtension('WEBGL_lose_context')?.loseContext();
     },
   };

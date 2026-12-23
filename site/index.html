@@ -3,14 +3,30 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Charlie Qiu</title>
+    <title>Charlie Qiu · CS at Western, ML research</title>
+    <meta name="description" content="Second-year Computer Science student at Western University. I did ML research on mislabeled data, and I'm looking for a 2027 co-op." />
+    <link rel="canonical" href="https://kierukken.github.io/" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://kierukken.github.io/" />
+    <meta property="og:title" content="Charlie Qiu" />
+    <meta property="og:description" content="I did ML research on mislabeled data. CS at Western, looking for a 2027 co-op." />
+    <meta property="og:image" content="https://kierukken.github.io/og.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Charlie Qiu. I did ML research on mislabeled data. CS at Western, looking for a 2027 co-op." />
+    <meta name="twitter:card" content="summary_large_image" />
     <link rel="stylesheet" href="/src/styles/index.css" />
     <style>
       .opening-pending h1 { color: transparent; }
     </style>
     <script>
-      // Set the look before the first paint: the output if it was chosen before, or if motion is reduced.
-      let output = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      // Set the look before the first paint: the output if the link asks for it (/?view=output),
+      // if it was chosen before, or if motion is reduced.
+      let output =
+        matchMedia('(prefers-reduced-motion: reduce)').matches ||
+        new URLSearchParams(location.search).get('view') === 'output';
       try {
         output ||= localStorage.getItem('view') === 'output';
       } catch {
@@ -59,23 +75,23 @@
           <h2 data-spec="research">Research</h2>
           <p class="meta" data-reveal>Undergraduate Research Intern (USRI), Machine Learning<br />Western University · May – Aug. 2026<br />Supervised by Prof. Mostafa Milani</p>
           <p data-decode>I used Confident Learning to flag likely mislabeled posts in HateXplain, a dataset of 19K+ posts labeled by 3 annotators each. Then I compared how often posts were flagged across 10 targeted groups.</p>
-          <figure class="chart" data-reveal>
+          <figure class="chart" id="label-lab" data-reveal>
             <table>
               <caption>Posts flagged as likely mislabeled, by targeted group</caption>
               <tbody>
-                <tr><th scope="row">Caucasian</th><td><div class="bar-row" style="--v: 38; --i: 0"><span class="bar"></span>38%</div></td></tr>
-                <tr><th scope="row">Refugee</th><td><div class="bar-row" style="--v: 33; --i: 1"><span class="bar"></span>33%</div></td></tr>
-                <tr><th scope="row">Homosexual</th><td><div class="bar-row" style="--v: 31; --i: 2"><span class="bar"></span>31%</div></td></tr>
-                <tr><th scope="row">Asian</th><td><div class="bar-row" style="--v: 31; --i: 3"><span class="bar"></span>31%</div></td></tr>
-                <tr><th scope="row">Islam</th><td><div class="bar-row" style="--v: 28; --i: 4"><span class="bar"></span>28%</div></td></tr>
-                <tr><th scope="row">Women</th><td><div class="bar-row" style="--v: 27; --i: 5"><span class="bar"></span>27%</div></td></tr>
-                <tr><th scope="row">Arab</th><td><div class="bar-row" style="--v: 23; --i: 6"><span class="bar"></span>23%</div></td></tr>
-                <tr><th scope="row">African</th><td><div class="bar-row" style="--v: 22; --i: 7"><span class="bar"></span>22%</div></td></tr>
-                <tr><th scope="row">Hispanic</th><td><div class="bar-row" style="--v: 21; --i: 8"><span class="bar"></span>21%</div></td></tr>
-                <tr><th scope="row">Jewish</th><td><div class="bar-row" style="--v: 18; --i: 9"><span class="bar"></span>18%</div></td></tr>
+                <tr><th scope="row">Caucasian</th><td><div class="bar-row" style="--v: 38; --i: 0"><span class="track"><span class="bar"></span></span><span class="pct">38%</span></div></td></tr>
+                <tr><th scope="row">Refugee</th><td><div class="bar-row" style="--v: 33; --i: 1"><span class="track"><span class="bar"></span></span><span class="pct">33%</span></div></td></tr>
+                <tr><th scope="row">Homosexual</th><td><div class="bar-row" style="--v: 31; --i: 2"><span class="track"><span class="bar"></span></span><span class="pct">31%</span></div></td></tr>
+                <tr><th scope="row">Asian</th><td><div class="bar-row" style="--v: 31; --i: 3"><span class="track"><span class="bar"></span></span><span class="pct">31%</span></div></td></tr>
+                <tr><th scope="row">Islam</th><td><div class="bar-row" style="--v: 28; --i: 4"><span class="track"><span class="bar"></span></span><span class="pct">28%</span></div></td></tr>
+                <tr><th scope="row">Women</th><td><div class="bar-row" style="--v: 27; --i: 5"><span class="track"><span class="bar"></span></span><span class="pct">27%</span></div></td></tr>
+                <tr><th scope="row">Arab</th><td><div class="bar-row" style="--v: 23; --i: 6"><span class="track"><span class="bar"></span></span><span class="pct">23%</span></div></td></tr>
+                <tr><th scope="row">African</th><td><div class="bar-row" style="--v: 22; --i: 7"><span class="track"><span class="bar"></span></span><span class="pct">22%</span></div></td></tr>
+                <tr><th scope="row">Hispanic</th><td><div class="bar-row" style="--v: 21; --i: 8"><span class="track"><span class="bar"></span></span><span class="pct">21%</span></div></td></tr>
+                <tr><th scope="row">Jewish</th><td><div class="bar-row" style="--v: 18; --i: 9"><span class="track"><span class="bar"></span></span><span class="pct">18%</span></div></td></tr>
               </tbody>
             </table>
-            <figcaption class="chart-note">Logistic regression results. Group names come from the dataset. A flag means a label is worth a second look, not that it's wrong.</figcaption>
+            <figcaption class="chart-note">Logistic regression results. Group names come from the dataset, and a post can target more than one group. A flag means a label is worth a second look, not that it's wrong.</figcaption>
           </figure>
           <p data-decode>Flag rates ranged from 18% to 38% depending on the group. Posts where annotators split 2–1 were flagged up to 3× as often as unanimous ones, but even unanimous posts ranged from 10% to 33%.</p>
           <p data-decode>The gap held across logistic regression, SVM and fine-tuned DistilBERT. A major driver was each group's mix of hate and offensive labels. I presented the findings in a research poster.</p>
@@ -83,23 +99,29 @@
         </section>
         <section id="next">
           <h2 data-spec="projects">Selected projects</h2>
-          <p data-decode>Here's what I've built and what I'm building next, grouped by how similar the projects are. Pick a point to jump to it.</p>
+          <p data-decode>Here's what I've built, grouped by how similar the projects are. Pick a point to jump to it.</p>
           <nav class="map" aria-label="Projects" data-reveal>
             <span class="map-cluster" style="--x: 6%; --y: 5%; --mx: 6%; --my: 2%" aria-hidden="true">machine learning</span>
-            <span class="map-cluster" style="--x: 69%; --y: 5%; --mx: 52%; --my: 65%" aria-hidden="true">systems &amp; apps</span>
+            <span class="map-cluster" style="--x: 69%; --y: 5%; --mx: 52%; --my: 63%" aria-hidden="true">systems &amp; apps</span>
             <ul>
-              <li><a href="#research" style="--x: 6%; --y: 17%; --mx: 4%; --my: 8%">Research</a></li>
-              <li><a href="#chat-model" style="--x: 14%; --y: 36%; --mx: 10%; --my: 18%">Group chat model</a></li>
-              <li><a href="#distillation" class="is-planned" style="--x: 5%; --y: 55%; --mx: 3%; --my: 28%">Distillation</a></li>
-              <li><a href="#predictor" class="is-planned" style="--x: 12%; --y: 74%; --mx: 11%; --my: 38%">League predictor</a></li>
-              <li><a href="#league-wrapped" style="--x: 41%; --y: 34%; --mx: 30%; --my: 48%">League Wrapped</a></li>
-              <li><a href="#uw-scavenger" style="--x: 44%; --y: 62%; --mx: 24%; --my: 57%">UW Scavenger</a></li>
+              <li><a href="#research" style="--x: 6%; --y: 24%; --mx: 4%; --my: 11%">Research</a></li>
+              <li><a href="#chat-model" style="--x: 14%; --y: 52%; --mx: 10%; --my: 25%">Group chat model</a></li>
+              <li><a href="#league-wrapped" style="--x: 41%; --y: 34%; --mx: 30%; --my: 40%">League Wrapped</a></li>
+              <li><a href="#uw-scavenger" style="--x: 44%; --y: 62%; --mx: 24%; --my: 52%">UW Scavenger</a></li>
               <li><a href="#minecraft" style="--x: 69%; --y: 17%; --mx: 40%; --my: 68%">Minecraft server</a></li>
               <li><a href="#steals" style="--x: 80%; --y: 36%; --mx: 62%; --my: 76%">Steals</a></li>
               <li><a href="#bloons" style="--x: 67%; --y: 55%; --mx: 42%; --my: 83%">Bloons clone</a></li>
               <li><a href="#poolpic" style="--x: 77%; --y: 74%; --mx: 60%; --my: 91%">PoolPic</a></li>
             </ul>
           </nav>
+          <h3 class="group" data-reveal>Machine learning</h3>
+          <article class="project" id="chat-model">
+            <div data-reveal>
+              <h4>Group chat model</h4>
+              <p class="meta">Built with Claude Code</p>
+            </div>
+            <p data-decode>I fine-tuned Qwen 4B on 500K messages so it talks like me and my friends. It was just for fun.</p>
+          </article>
           <h3 class="group" data-reveal>Systems and team projects</h3>
           <article class="project" id="minecraft">
             <div data-reveal>
@@ -123,12 +145,6 @@
             <p data-decode>My team of 4 built this scavenger hunt in 36 hours to help new students learn the Waterloo campus. I designed the interface and wrote the script that asks an LLM for riddle-style hints.</p>
           </article>
           <h3 class="group" data-reveal>Built with Claude Code</h3>
-          <article class="project" id="chat-model">
-            <div data-reveal>
-              <h4>Group chat model</h4>
-            </div>
-            <p data-decode>I fine-tuned Qwen 4B on 500K messages so it talks like me and my friends. It was just for fun.</p>
-          </article>
           <article class="project" id="league-wrapped">
             <div data-reveal>
               <h4>League Wrapped</h4>
@@ -153,29 +169,16 @@
             </div>
             <p data-decode>An easy way for friends to share photos with each other.</p>
           </article>
-          <h3 class="group" data-reveal>Planned</h3>
-          <article class="project" id="distillation">
-            <div data-reveal>
-              <h4>Distillation</h4>
-              <p class="meta">Planned for this winter break</p>
-            </div>
-            <p data-decode>Training a small 125M model to imitate a 7B one, to learn how distillation works by doing it.</p>
-          </article>
-          <article class="project" id="predictor">
-            <div data-reveal>
-              <h4>League predictor</h4>
-              <p class="meta">Planned</p>
-            </div>
-            <p data-decode>Predicting which team wins a League of Legends game.</p>
-          </article>
+          <h3 class="group" data-reveal>Next</h3>
+          <p class="next-up" data-decode>Planned for this winter break: training a small 125M model to imitate a 7B one, to learn how distillation works by doing it.</p>
         </section>
         <section id="skills">
           <h2 data-spec="skills">Skills</h2>
           <dl class="skills" data-reveal>
             <div><dt>Languages</dt><dd>Python, Java, C, SQL</dd></div>
             <div><dt>ML &amp; data</dt><dd>pandas, NumPy, scikit-learn, CleanLab, Matplotlib</dd></div>
-            <div><dt>Developer tools</dt><dd>Git, GitHub, Linux, Bash, SSH, Oracle Cloud Infrastructure (OCI), VS Code, PyCharm, Claude Code</dd></div>
-            <div><dt>Frameworks &amp; tools</dt><dd>LibGDX, Excel, Notion</dd></div>
+            <div><dt>Developer tools</dt><dd>Git, GitHub, Linux, Bash, SSH, Oracle Cloud Infrastructure (OCI), Claude Code</dd></div>
+            <div><dt>Frameworks</dt><dd>LibGDX</dd></div>
             <div><dt>Spoken</dt><dd>English (fluent), Mandarin Chinese (conversational)</dd></div>
           </dl>
         </section>

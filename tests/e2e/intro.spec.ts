@@ -45,6 +45,32 @@ for (const slow of [0, 600]) {
   });
 }
 
+test('the intro says how to skip it, and is over within 2 s', async ({ page }, info) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __on: number; __off: number };
+    const tick = () => {
+      const on = document.documentElement?.classList.contains('intro-on');
+      if (on) w.__on ??= performance.now();
+      else if (w.__on) w.__off ??= performance.now();
+      if (!w.__off) requestAnimationFrame(tick);
+    };
+    tick();
+  });
+  await page.goto('/');
+  const hint = page.locator('.intro-hint');
+  await expect(hint).toBeVisible();
+  await expect(hint).toHaveText(info.project.name === 'mobile' ? 'Tap to skip' : 'Press any key to skip');
+  await expect(hint).toBeInViewport({ ratio: 1 });
+  await expect(canvas(page)).toHaveCount(0, { timeout: 5000 });
+  await expect(hint).toHaveCount(0);
+  const ms = await page.evaluate(() => {
+    const w = window as unknown as { __on: number; __off: number };
+    return w.__off - w.__on;
+  });
+  console.log(`INTRO LENGTH ${info.project.name} ${Math.round(ms)} ms`);
+  expect(ms).toBeLessThan(2000);
+});
+
 test('the intro plays once per session', async ({ page }) => {
   await page.goto('/');
   await expect(canvas(page)).toBeVisible();
@@ -139,7 +165,7 @@ test('screens and frame rate of the intro', async ({ page }, info) => {
   );
   console.log(`INTRO FPS ${info.project.name} ${JSON.stringify(fps)}`);
   // Fresh page per moment: screenshots take long enough to miss the next one.
-  for (const ms of [250, 700, 1150, 1450, 1900]) {
+  for (const ms of [200, 500, 800, 1000, 1400]) {
     await page.evaluate(() => sessionStorage.clear());
     await page.reload();
     await expect(canvas(page)).toBeVisible();

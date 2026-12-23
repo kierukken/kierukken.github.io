@@ -4,6 +4,7 @@ import { tokenizePlugin } from './build/tokenizePlugin.ts';
 export default defineConfig({
   root: 'site',
   plugins: [tokenizePlugin()],
+  assetsInclude: ['**/*.bin'], // Label Lab data
   build: { outDir: '../dist', emptyOutDir: true },
   test: {
     root: '.',

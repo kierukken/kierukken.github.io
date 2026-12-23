@@ -42,18 +42,6 @@
 }
 .name-letter.is-locked .name-bars { opacity: 0; }
 .name-letter.is-locked .name-bars > span:first-child { background: var(--acc); }
-.name-temp {
-  position: absolute;
-  right: 0;
-  bottom: 100%;
-  margin-bottom: 14px;
-  font: 400 11px/1.4 var(--mono);
-  font-stretch: 100%;
-  letter-spacing: 0.04em;
-  color: var(--dim);
-  -webkit-user-select: none;
-  user-select: none;
-}
 /* Finished: the visible copy takes selection, so the name is copied once. */
 .name-line.is-complete .sr-text {
   -webkit-user-select: none;
@@ -80,13 +68,29 @@
   color: var(--dim);
   pointer-events: none;
 }
+/* Any input ends the intro (opening.ts); this says so. */
+.intro-hint {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 24px;
+  width: fit-content;
+  margin: 0 auto;
+  z-index: 5;
+  padding: 6px 12px;
+  background: var(--bg);
+  font-size: 14px;
+  line-height: 1.4;
+  white-space: nowrap;
+  color: var(--ink);
+  pointer-events: none;
+}
 .rail { transition: opacity 300ms ease-out; }
-.intro-on .rail,
-.intro-on .name-temp { opacity: 0; }
+.intro-on .rail { opacity: 0; }
 
 @media (max-width: 819px) {
-  .name-temp,
   .intro-step { font-size: 14px; }
+  .intro-hint { bottom: 92px; } /* above the bar and the strip */
   /* Not quite opaque on purpose: under a solid bar covering its bottom edge, Chromium drops the same
      height from the TOP of a full-window WebGL canvas. */
   .intro-on body::after,

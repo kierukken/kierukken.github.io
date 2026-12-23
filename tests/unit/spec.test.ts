@@ -2,7 +2,6 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { SCRIPTS } from '../../site/src/spec/scripts.ts';
 import { scriptOutput } from '../../site/src/spec/script.ts';
 import { buildTimeline, timelineDuration, TL } from '../../site/src/spec/timeline.ts';
-import { formatSpecHud } from '../../site/src/spec/hud.ts';
 import { SpecLine } from '../../site/src/spec/specLine.ts';
 import specCss from '../../site/src/styles/spec.css?raw';
 import { resetSkipForTests, triggerSkip } from '../../site/src/core/skip.ts';
@@ -23,13 +22,11 @@ afterEach(() => {
 test.each(Object.values(SCRIPTS))('$id script produces its final text', (s) => {
   expect(scriptOutput(s)).toBe(s.final);
 });
-test.each(Object.values(SCRIPTS))('$id numbers stay realistic', (s) => {
+test.each(Object.values(SCRIPTS))('$id drafts stay short', (s) => {
   s.passes.forEach((p) => {
     expect(p.drafts.length).toBeLessThanOrEqual(4);
     expect(p.accept).toBeLessThanOrEqual(p.drafts.length);
   });
-  expect(s.hud.speedup).toBeGreaterThanOrEqual(2);
-  expect(s.hud.speedup).toBeLessThanOrEqual(3);
 });
 test('script ids match their keys', () => {
   Object.entries(SCRIPTS).forEach(([k, s]) => expect(s.id).toBe(k));
@@ -76,20 +73,16 @@ test('every pass after a mismatch starts only once the correction has appeared',
     });
   });
 });
-test('HUD honesty floor: some acceptance, at least half overall', () => {
-  Object.values(SCRIPTS).forEach((s) => {
-    const acc = s.passes.reduce((n, p) => n + p.accept, 0);
-    const prop = s.passes.reduce((n, p) => n + p.drafts.length, 0);
-    expect(acc).toBeGreaterThanOrEqual(1);
-    expect(acc / prop).toBeGreaterThanOrEqual(0.5);
-  });
-});
-test('HUD format', () => {
-  expect(formatSpecHud(3, 4, SCRIPTS['hero-1'])).toMatch(/^draft 125M · target 7B · k=4 · accepted 3\/4 · \d\.\d× speedup$/);
-  expect(formatSpecHud(3, 4, SCRIPTS['hero-1'])).toBe('draft 125M · target 7B · k=4 · accepted 3/4 · 2.3× speedup');
-});
-test('no HUD text mentions Charlie or "my"', () => {
-  Object.values(SCRIPTS).forEach((s) => expect(formatSpecHud(1, 4, s)).not.toMatch(/charlie|\bmy\b|student/i));
+test('no made-up numbers are shown beside a line, while it plays or after', async () => {
+  for (const s of Object.values(SCRIPTS)) {
+    const el = mk(`<p>${s.final}</p>`);
+    const l = new SpecLine(el, s);
+    void l.play();
+    await vi.advanceTimersByTimeAsync(600);
+    expect(el.textContent).not.toMatch(/speedup|125M|7B|accepted/);
+    l.complete();
+    expect(el.textContent).toBe(s.final.repeat(3)); // screen-reader copy, sizer, visible layer
+  }
 });
 test('SpecLine.complete() shows exactly the final text', () => {
   const el = mk('<p>I did ML research on mislabeled data.</p>');
@@ -120,17 +113,6 @@ test.each(Object.values(SCRIPTS))('$id plays to the exact final text and resolve
   await done;
   expect(el.querySelector('.spec-layer')!.textContent).toBe(s.final);
   expect(el.querySelector('.is-struck')).toBeNull();
-  expect(el.querySelector('.spec-hud')!.textContent).toMatch(/accepted \d+\/\d+ · \d\.\d× speedup$/);
-});
-test('the HUD reserves its final text (hidden) before playing so it never shifts the page', () => {
-  const s = SCRIPTS['hero-1'];
-  const el = mk(`<p>${s.final}</p>`);
-  new SpecLine(el, s);
-  const hud = el.querySelector('.spec-hud')!;
-  const acc = s.passes.reduce((n, p) => n + p.accept, 0);
-  const prop = s.passes.reduce((n, p) => n + p.drafts.length, 0);
-  expect(hud.textContent).toBe(formatSpecHud(acc, prop, s));
-  expect(hud.classList.contains('is-on')).toBe(false);
 });
 test.each(Object.values(SCRIPTS))('$id marks text-final once the layer shows exactly the final text (before the colour settle)', async (s) => {
   const el = mk(`<p>${s.final}</p>`);
@@ -190,9 +172,7 @@ test('SpecLine.state: idle → generating → done', () => {
   l.complete();
   expect(l.state).toBe('done');
 });
-test('css: a completed spec line is selectable where it is seen; its HUD values go dim', () => {
+test('css: a completed spec line is selectable where it is seen', () => {
   expect(specCss).toMatch(/\.spec-line\.is-complete\s+\.spec-layer\s*\{[^}]*user-select:\s*text[^}]*pointer-events:\s*auto/);
   expect(specCss).toMatch(/\.spec-line\.is-complete\s+\.sr-text\s*\{[^}]*user-select:\s*none/);
-  // Final review #7: accent is for active HUD values only.
-  expect(specCss).toMatch(/\.spec-line\.is-complete\s+\.spec-hud\s+\.hud-v\s*\{[^}]*color:\s*var\(--dim/);
 });

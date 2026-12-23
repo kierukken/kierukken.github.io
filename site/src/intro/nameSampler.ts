@@ -35,7 +35,7 @@ export class NameSampler {
     this.sizer = hidden('name-sizer', this.text);
     this.layer = hidden('name-layer');
     el.classList.add('name-line');
-    el.replaceChildren(sr, this.sizer, this.layer, hidden('name-temp', 'temperature 0.7'));
+    el.replaceChildren(sr, this.sizer, this.layer);
   }
 
   /** Viewport rectangles of the sampled letters' glyphs, in order. Null where layout is unavailable. */
