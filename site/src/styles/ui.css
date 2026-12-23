@@ -85,8 +85,7 @@
     pointer-events: none;
   }
   body { padding-bottom: 96px; }
-  /* No text under 14 px on phones: HUD readouts too. */
-  .spec-hud,
+  /* No text under 14 px on phones. */
   .net-strip { font-size: 14px; }
 }
 

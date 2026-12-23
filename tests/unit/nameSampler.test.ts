@@ -25,10 +25,10 @@ test('samples every letter in order, and is readable to assistive tech throughou
   void n.play().then(() => (done = true));
   await vi.advanceTimersByTimeAsync(400);
   readable();
-  expect(sampled).toEqual([0, 1, 2, 3, 4, 5, 6]); // one every 65 ms
+  expect(sampled).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8]); // one every 45 ms
   expect(h1.querySelectorAll('.name-bars').length).toBeGreaterThan(0);
   expect(done).toBe(false);
-  await vi.advanceTimersByTimeAsync(435);
+  await vi.advanceTimersByTimeAsync(205);
   expect(done).toBe(true);
   expect(sampled).toEqual([0, 1, 2, 3, 4, 5, 6, 7, 8, 9]);
   await vi.advanceTimersByTimeAsync(300);

@@ -17,7 +17,7 @@ test('the button finishes the writing and switches to the output at once', () =>
   onSkip(() => calls++);
   mountView(() => null);
   expect(button().type).toBe('button');
-  expect(button().textContent).toBe('Read the output');
+  expect(button().textContent).toBe('Skip to the finished page');
   expect(isOutput()).toBe(false);
   button().click();
   expect(calls).toBe(1);

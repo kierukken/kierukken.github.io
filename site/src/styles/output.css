@@ -1,6 +1,5 @@
 /* The output: the finished page as ink on paper, and the sweep that brings it in. */
 .scan { display: none; }
-.skip-word { display: inline-block; }
 
 /* Between "Generate it again" and the reload. */
 .blank .page, .blank .section-index, .blank .skip-btn, .blank .net-strip { visibility: hidden; }
@@ -23,7 +22,7 @@
   font-variant-numeric: lining-nums;
   padding-bottom: 0;
 }
-.output :is(.rail, .net-strip, .spec-hud, .name-temp, .intro-canvas, .intro-step) { display: none; }
+.output :is(.rail, .net-strip, .intro-canvas, .intro-step, .intro-hint) { display: none; }
 .output body > canvas { display: none; }
 .output body::after { display: none; }
 .output .page { display: block; max-width: 1120px; margin: 0 auto; padding: 0 40px 140px; }
@@ -58,13 +57,14 @@
 .output .chart { font: 15px/1.4 var(--mono); max-width: 720px; margin: 24px 0 32px; }
 .output .chart caption { font: 600 20px/1.4 var(--display); }
 .output .chart th { color: var(--ink); }
-.output .reveal .bar { background: var(--ink); border-radius: 0; height: 13px; }
+.output .reveal .bar { background: var(--ink); border-radius: 0; }
+.output .lab input { accent-color: var(--ink); }
+.output .lab input:focus-visible { outline-offset: -8px; }
 .output .chart-note { font-size: 14px; }
 
 .output .map { font: 14px/1.4 var(--mono); max-width: 720px; margin-top: 12px; }
 .output .map a:hover { color: var(--ink); text-decoration: underline; }
-.output .map a:hover::before { border-color: var(--ink); }
-.output .map a:not(.is-planned):hover::before { background: #ffb000; }
+.output .map a:hover::before { border-color: var(--ink); background: #ffb000; }
 .output .group { border: 0; margin: 72px 0 0; font: 14px/1.5 var(--mono); color: var(--dim); }
 .output .project { margin-top: 28px; }
 .output .project + .project { margin-top: 64px; }
@@ -92,7 +92,6 @@
 @keyframes drop { from { top: 0; } to { top: 100vh; } }
 
 @media (max-width: 819px) {
-  .skip-word::first-letter { text-transform: uppercase; }
   .output body { font-size: 19px; }
   .output .page { padding: 0 22px 110px; }
   .output .section-index { left: 22px; top: 18px; gap: 20px; }

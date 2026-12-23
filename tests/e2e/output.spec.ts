@@ -4,7 +4,7 @@ import { returningVisitor } from './helpers.ts';
 const button = (page: Page) => page.locator('.skip-btn');
 const html = (page: Page) => page.locator('html');
 
-/** Press "Read the output" and wait for the sweep to end. */
+/** Press "Skip to the finished page" and wait for the sweep to end. */
 async function readOutput(page: Page): Promise<void> {
   await button(page).click();
   await expect(html(page)).toHaveClass(/output/);
@@ -22,7 +22,7 @@ test.describe('reading the output', () => {
     // Painted by its own rule on the token itself: not every browser inherits highlight styles.
     const rule = await page.evaluate(() => [...document.styleSheets].flatMap((x) => [...x.cssRules]).flatMap((r) => (r instanceof CSSImportRule ? [...r.styleSheet!.cssRules] : [r])).some((r) => r.cssText.startsWith('.output ::highlight(key-fact)') && r.cssText.includes('rgb(255, 198, 64)')));
     expect(rule).toBe(true);
-    for (const s of ['.rail', '.net-strip', '.spec-hud >> nth=0']) await expect(page.locator(s)).toBeHidden();
+    for (const s of ['.rail', '.net-strip']) await expect(page.locator(s)).toBeHidden();
     for (const width of [360, 850, 1280]) {
       await page.setViewportSize({ width, height: 800 });
       expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
@@ -67,6 +67,25 @@ test.describe('reading the output', () => {
     await page.keyboard.press('Shift+Tab');
     await expect(page.locator(':focus')).toHaveCSS('outline-color', 'rgb(20, 23, 28)');
   });
+});
+
+test('a link with ?view=output opens the light page at once, without remembering it', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/?view=output', { waitUntil: 'commit' });
+  await expect(page.locator('.hero')).toBeAttached();
+  await expect(html(page)).toHaveClass(/output/);
+  await expect(button(page)).toHaveText('Generate it again');
+  await expect(page.locator('.intro-canvas')).toHaveCount(0);
+  await expect(page.locator('#contact p .decode-layer')).toContainText('2027 co-op');
+  expect(await page.evaluate(() => localStorage.getItem('view'))).toBeNull();
+  // Replaying leaves the link behind, or it would open finished again.
+  const reloaded = page.waitForEvent('load');
+  await button(page).evaluate((b: HTMLElement) => b.click());
+  await reloaded;
+  await expect(html(page)).toHaveClass(/intro-on/);
+  expect(await page.evaluate(() => location.search)).toBe('');
+  expect(errors).toEqual([]);
 });
 
 test('switching during the intro leaves nothing behind', async ({ page }) => {
@@ -170,7 +189,7 @@ test.describe('coming back', () => {
     await button(page).evaluate((b: HTMLElement) => b.click());
     await reloaded;
     await expect(html(page)).not.toHaveClass(/output|blank/);
-    await expect(button(page)).toHaveText('Read the output');
+    await expect(button(page)).toHaveText('Skip to the finished page');
     expect(errors).toEqual([]);
   });
 });
@@ -311,3 +330,29 @@ test('a double-click does not undo itself, even without view transitions', async
   await reloaded;
   await expect(html(page)).not.toHaveClass(/output/);
 });
+
+/** Contrast of an element's text against the page background (no text sits on anything else). */
+const contrast = (page: Page, selector: string) =>
+  page.locator(selector).first().evaluate((el) => {
+    const lum = (c: string) => {
+      const [r, g, b] = c.match(/[\d.]+/g)!.map((v) => +v / 255).map((v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4));
+      return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+    };
+    const [a, b] = [lum(getComputedStyle(el).color), lum(getComputedStyle(document.body).backgroundColor)].sort((x, y) => y - x);
+    return (a + 0.05) / (b + 0.05);
+  });
+
+for (const path of ['/', '/?view=output']) {
+  test(`links are easy to tap and small labels easy to read (${path})`, async ({ page }) => {
+    await page.goto(path);
+    await expect(html(page)).not.toHaveClass(/intro-on|opening-pending/, { timeout: 6000 });
+    const small = await page.locator('a, button, summary, input').evaluateAll((els) =>
+      els
+        .filter((el) => getComputedStyle(el).display !== 'none' && el.getClientRects().length > 0)
+        .map((el) => ({ text: el.textContent!.trim(), h: el.getClientRects()[0].height }))
+        .filter((x) => x.h < 24),
+    );
+    expect(small).toEqual([]);
+    for (const s of ['.map-cluster', '.meta', '.group', '.chart-note', '.skills dt']) expect(await contrast(page, s), s).toBeGreaterThanOrEqual(4.5);
+  });
+}

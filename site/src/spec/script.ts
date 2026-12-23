@@ -13,7 +13,6 @@ export type SpecScript = {
   id: string;
   final: string;
   passes: SpecPass[];
-  hud: { draft: '125M'; target: '7B'; k: 4; speedup: number };
 };
 
 /** Accepted drafts and corrections, in order. */

@@ -106,34 +106,6 @@
   opacity: 0;
 }
 
-.spec-hud {
-  display: block;
-  margin-top: 6px;
-  font-family: var(--mono);
-  font-size: 11px;
-  font-weight: 400;
-  font-stretch: 100%;
-  line-height: 1.4;
-  letter-spacing: 0.04em;
-  text-transform: none;
-  opacity: 0;
-  transition: opacity 200ms ease-out;
-  -webkit-user-select: none;
-  user-select: none;
-}
-.spec-hud.is-on {
-  opacity: 1;
-}
-.spec-hud .hud-k {
-  color: var(--dim, #8a8a86);
-}
-.spec-hud .hud-v {
-  color: var(--acc, #ffb000);
-}
-.spec-heading .spec-hud {
-  margin-top: 10px;
-}
-
 @keyframes spec-in {
   from { opacity: 0; transform: translateY(2px); }
   to { opacity: 1; transform: none; }
@@ -151,13 +123,8 @@
   .spec-tok.is-accepted, .spec-scan { transition: none; }
 }
 
-/* Skip / reduced motion / finished: the readout is simply there, no fade. */
-.spec-line.is-complete .spec-hud {
-  transition: none;
-}
-
 /* Finished: the layer shows exactly the final text, so it takes selection and copy instead of the
-   hidden copy; the readout's values are no longer live, so they leave the accent. */
+   hidden copy. */
 .spec-line.is-complete .spec-layer {
   -webkit-user-select: text;
   user-select: text;
@@ -166,7 +133,4 @@
 .spec-line.is-complete .sr-text {
   -webkit-user-select: none;
   user-select: none;
-}
-.spec-line.is-complete .spec-hud .hud-v {
-  color: var(--dim, #8a8a86);
 }

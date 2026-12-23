@@ -1,6 +1,6 @@
 import type { SpecScript } from './script.ts';
 
-// All numbers are scripted for effect; labels are generic.
+// The drafts and rejections are scripted for effect, so no numbers are shown for them.
 export const SCRIPTS: Record<string, SpecScript> = {
   'hero-1': {
     id: 'hero-1',
@@ -16,7 +16,6 @@ export const SCRIPTS: Record<string, SpecScript> = {
       },
       { drafts: [' data.'], accept: 1 },
     ],
-    hud: { draft: '125M', target: '7B', k: 4, speedup: 2.3 },
   },
   'hero-2': {
     id: 'hero-2',
@@ -27,42 +26,35 @@ export const SCRIPTS: Record<string, SpecScript> = {
       // "looking for a job" becomes the actual ask.
       { drafts: [' looking for', ' a', ' job'], accept: 2, correction: ' 2027 co-op.', story: true },
     ],
-    hud: { draft: '125M', target: '7B', k: 4, speedup: 2.1 },
   },
   about: {
     id: 'about',
     final: 'About',
     passes: [{ drafts: ['About'], accept: 1 }],
-    hud: { draft: '125M', target: '7B', k: 4, speedup: 2.6 },
   },
   research: {
     id: 'research',
     final: 'Research',
     passes: [{ drafts: ['Research'], accept: 1 }],
-    hud: { draft: '125M', target: '7B', k: 4, speedup: 2.5 },
   },
   skills: {
     id: 'skills',
     final: 'Skills',
     passes: [{ drafts: ['Skills'], accept: 1 }],
-    hud: { draft: '125M', target: '7B', k: 4, speedup: 2.5 },
   },
   education: {
     id: 'education',
     final: 'Education',
     passes: [{ drafts: ['Education'], accept: 1 }],
-    hud: { draft: '125M', target: '7B', k: 4, speedup: 2.4 },
   },
   contact: {
     id: 'contact',
     final: 'Contact',
     passes: [{ drafts: ['Contact'], accept: 1 }],
-    hud: { draft: '125M', target: '7B', k: 4, speedup: 2.6 },
   },
   projects: {
     id: 'projects',
     final: 'Selected projects',
     passes: [{ drafts: ['Selected', ' work'], accept: 1, correction: ' projects' }],
-    hud: { draft: '125M', target: '7B', k: 4, speedup: 2.4 },
   },
 };

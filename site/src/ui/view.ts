@@ -86,7 +86,7 @@ async function replay(lenis: Lenis | null): Promise<void> {
 
 /** The button that turns the draft into the output, and the output back into a fresh draft. */
 export function mountView(getLenis: () => Lenis | null): void {
-  if (isOutput()) finishWriting(); // chosen before, or reduced motion
+  if (isOutput()) finishWriting(); // asked for by the link, chosen before, or reduced motion
   if (isOutput() && prefersReducedMotion()) return; // nothing to replay
 
   const btn = document.createElement('button');
@@ -97,14 +97,11 @@ export function mountView(getLenis: () => Lenis | null): void {
       btn.textContent = 'Generate it again';
       return;
     }
-    // Phones have room for "Output" only (output.css); the full label stays for screen readers.
+    // Phones have room for "Skip" only (ui.css); the full label stays for screen readers.
     const rest = document.createElement('span');
     rest.className = 'skip-rest';
-    rest.textContent = 'Read the ';
-    const word = document.createElement('span');
-    word.className = 'skip-word';
-    word.textContent = 'output';
-    btn.replaceChildren(rest, word);
+    rest.textContent = ' to the finished page';
+    btn.replaceChildren('Skip', rest);
   };
   relabel();
   const scan = document.createElement('div');

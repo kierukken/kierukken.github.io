@@ -3,7 +3,7 @@ import { ghostsFor } from './script.ts';
 
 export type SpecEvent = {
   at: number;
-  kind: 'draft' | 'ghosts' | 'scan' | 'accept' | 'reject' | 'dissolve' | 'hud';
+  kind: 'draft' | 'ghosts' | 'scan' | 'accept' | 'reject' | 'dissolve';
   pass: number;
   index?: number;
   text?: string;
@@ -35,8 +35,6 @@ export function eventSpan(e: SpecEvent, s: SpecScript): number {
       return TL.rejectMs + (s.passes[e.pass].story ? TL.storyHoldMs : 0);
     case 'dissolve':
       return TL.dissolveMs;
-    case 'hud':
-      return 0;
   }
 }
 
@@ -63,7 +61,6 @@ export function buildTimeline(s: SpecScript): SpecEvent[] {
       ev.push({ at: first + i * TL.acceptGapMs, kind: 'accept', pass, index: i, text: p.drafts[i] });
     }
     const verdictAt = first + p.accept * TL.acceptGapMs;
-    ev.push({ at: verdictAt, kind: 'hud', pass, text: `${p.accept}/${n}` });
     if (p.accept < n) {
       ev.push({ at: verdictAt, kind: 'reject', pass, index: p.accept, text: p.drafts[p.accept] });
       for (let i = p.accept + 1; i < n; i++) {

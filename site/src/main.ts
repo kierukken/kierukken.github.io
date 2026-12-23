@@ -15,6 +15,7 @@ import { introSeen, markIntroSeen, openingMode, type OpeningMode } from './intro
 import { NameSampler } from './intro/nameSampler.ts';
 import { GESTURES, playOpening, type Dots } from './intro/opening.ts';
 import { introImage, letterOf, makeGrid, sampleTargets } from './intro/source.ts';
+import { mountLabelLab } from './lab/labelLab.ts';
 import { Reveal } from './ui/reveal.ts';
 import { mountView } from './ui/view.ts';
 
@@ -39,7 +40,7 @@ function buildSpecLines(): Spec[] {
 const isHero = (l: Spec) => l.el.classList.contains('hero-line');
 
 /** Each hero line starts this long after the one above it, while that one is still being written. */
-const HERO_STAGGER_MS = 500;
+const HERO_STAGGER_MS = 350;
 
 /** Hero lines play overlapped on the opening's cue; headings are started by the director. */
 function startHero(lines: Spec[], cue: Promise<void>): void {
@@ -129,6 +130,11 @@ async function init(): Promise<void> {
   const paras = [...document.querySelectorAll<HTMLElement>('[data-decode]')].map(
     (el, i) => new DecodeParagraph(el, { seed: i + 1 }),
   );
+  try {
+    mountLabelLab(document.querySelector<HTMLElement>('#label-lab')!);
+  } catch (e) {
+    console.error(e); // the published chart is still there
+  }
   const reveals = [...document.querySelectorAll<HTMLElement>('[data-reveal]')].map((el) => new Reveal(el));
   const panelRoot = document.querySelector<HTMLElement>('.net-panel');
   const panel = panelRoot ? new NetPanel(panelRoot, { seed: 7 }) : null;
