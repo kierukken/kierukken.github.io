@@ -4,9 +4,9 @@ import type { DecodeParagraph, ParaState } from './paragraph.ts';
 
 export type Action = 'start' | 'complete' | 'none';
 
-/** Text in the first screens (the hero, then two more) is generated in front of the reader; everything
- *  below just fades in. */
-export const ANIMATED_SCREENS = 3;
+/** Text in the first screens is generated in front of the reader; everything below just fades in.
+ *  The header is a slim bar by the time this starts (ui/topBar.ts), so it takes no screen of its own. */
+export const ANIMATED_SCREENS = 2;
 /** The next block starts once the one being written is this far along: two at a time, never more. */
 export const OVERLAP_AT = 0.5;
 /** A reader looking at a blank this far up the screen is ahead of the writing: what comes before it speeds up. */

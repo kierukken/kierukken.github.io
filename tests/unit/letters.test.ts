@@ -25,9 +25,9 @@ test('each letter flickers through other characters and locks on the argmax', ()
     expect(l.candidates.reduce((a, c) => a + c.p, 0)).toBeLessThanOrEqual(1);
   }
 });
-test('dots, glide and letters together fit the intro budget', () => {
+test('dots and letters together fit the intro budget', () => {
   expect(nameDurationMs(10)).toBe(605);
   // The whole intro, the last dots included, is over within 2 s.
   expect(OPENING.nameAtMs + nameDurationMs(10) + RESOLVE_MS).toBeLessThan(2000);
-  expect(OPENING.nameAtMs).toBe(OPENING.denoiseMs + OPENING.holdMs + OPENING.glideMs);
+  expect(OPENING.nameAtMs).toBeGreaterThan(OPENING.denoiseMs); // the picture is finished first
 });

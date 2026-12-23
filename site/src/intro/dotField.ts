@@ -1,6 +1,7 @@
 import { createRng } from '../core/rng.ts';
 import { alphaBar, stepAt } from './denoise.ts';
 import { RESOLVE_MS, type Dots } from './opening.ts';
+import { DOT_MIN, DOT_RADIUS, DOT_SCALE } from './portraitDots.ts';
 import type { Grid } from './source.ts';
 import { OPENING } from './timing.ts';
 
@@ -10,34 +11,39 @@ const VERT = `
 attribute vec2 a_pos;
 attribute vec4 a_dot; // target, noise, letter (-1: portrait), seed
 uniform vec2 u_res;
-uniform vec2 u_shift;
-uniform float u_gap, u_dpr, u_abar, u_step, u_glide;
+uniform float u_gap, u_dpr, u_abar, u_step;
 uniform float u_gone[${MAX_LETTERS}];
+varying float v_alpha;
+varying float v_radius;
+varying float v_size;
 void main() {
   // Fresh-looking noise every step, same dot underneath
   float n = a_dot.y * (0.6 + 0.8 * fract(a_dot.w * 97.0 + u_step * 0.618));
   float v = clamp(sqrt(u_abar) * a_dot.x + sqrt(1.0 - u_abar) * n, 0.0, 1.0);
-  vec2 p = a_pos;
-  if (a_dot.z >= 0.0) {
-    p += u_shift * u_glide;
-    v *= 1.0 - u_gone[int(a_dot.z)];
-  } else {
-    float a = a_dot.w * 6.2832;
-    p += vec2(cos(a), sin(a) - 0.6) * u_glide * 28.0;
-    v *= 1.0 - u_glide;
-  }
-  float size = u_gap * sqrt(v);
-  gl_Position = size < 0.3 ? vec4(2.0, 2.0, 0.0, 1.0)
-    : vec4(p.x / u_res.x * 2.0 - 1.0, 1.0 - p.y / u_res.y * 2.0, 0.0, 1.0);
-  gl_PointSize = size * u_dpr;
+  if (a_dot.z >= 0.0) v *= 1.0 - u_gone[int(a_dot.z)];
+  float size = u_gap * ${DOT_SCALE.toFixed(2)} * sqrt(v);
+  gl_Position = size < ${DOT_MIN.toFixed(2)} ? vec4(2.0, 2.0, 0.0, 1.0)
+    : vec4(a_pos.x / u_res.x * 2.0 - 1.0, 1.0 - a_pos.y / u_res.y * 2.0, 0.0, 1.0);
+  // In screen pixels, with room for a soft edge. A dot under two pixels wide can miss every pixel
+  // centre: draw it bigger and fainter instead.
+  float radius = size * u_dpr * ${DOT_RADIUS.toFixed(2)};
+  v_radius = max(radius, 1.0);
+  v_alpha = (radius / v_radius) * (radius / v_radius);
+  v_size = 2.0 * v_radius + 2.0;
+  gl_PointSize = v_size;
 }`;
 
 const FRAG = `
 precision mediump float;
 uniform vec3 u_ink;
+varying float v_alpha;
+varying float v_radius;
+varying float v_size;
 void main() {
-  float d = length(gl_PointCoord - 0.5);
-  float a = 1.0 - smoothstep(0.38, 0.5, d);
+  float d = length(gl_PointCoord - 0.5) * v_size;
+  // How much of this pixel the dot covers, as the still portrait's canvas draws it. The soft edge
+  // adds pi/12 to a dot's area; the 0.0833 takes it off again.
+  float a = v_alpha * clamp(sqrt(v_radius * v_radius - 0.0833) - d + 0.5, 0.0, 1.0);
   gl_FragColor = vec4(u_ink * a, a);
 }`;
 
@@ -62,7 +68,6 @@ export function createDotField(d: {
   grid: Grid;
   targets: Float32Array;
   letters: Float32Array;
-  shift: { x: number; y: number };
   seed: number;
   onLost: () => void;
 }): Dots | null {
@@ -101,13 +106,11 @@ export function createDotField(d: {
   attr('a_dot', 4, 2);
   const u = (name: string) => gl.getUniformLocation(prog, name);
   gl.uniform2f(u('u_res'), d.width, d.height);
-  gl.uniform2f(u('u_shift'), d.shift.x, d.shift.y);
   gl.uniform1f(u('u_gap'), gap);
   gl.uniform1f(u('u_dpr'), dpr);
   gl.uniform3f(u('u_ink'), 233 / 255, 231 / 255, 226 / 255);
   const uAbar = u('u_abar');
   const uStep = u('u_step');
-  const uGlide = u('u_glide');
   const uGone = u('u_gone[0]');
   gl.viewport(0, 0, canvas.width, canvas.height);
   gl.enable(gl.BLEND);
@@ -129,11 +132,9 @@ export function createDotField(d: {
   return {
     draw(ms) {
       const step = stepAt(ms);
-      const g = Math.max(0, Math.min(1, (ms - OPENING.denoiseMs - OPENING.holdMs) / OPENING.glideMs));
       resolvedAt.forEach((t, i) => (gone[i] = Math.max(0, Math.min(1, (ms - t) / RESOLVE_MS))));
       gl.uniform1f(uAbar, alphaBar(step));
       gl.uniform1f(uStep, step);
-      gl.uniform1f(uGlide, 1 - (1 - g) ** 3);
       gl.uniform1fv(uGone, gone);
       gl.clear(gl.COLOR_BUFFER_BIT);
       gl.drawArrays(gl.POINTS, 0, cols * rows);

@@ -17,6 +17,7 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="Charlie Qiu. I did ML research on mislabeled data. CS at Western, looking for a 2027 co-op." />
     <meta name="twitter:card" content="summary_large_image" />
+    <link rel="preload" as="image" type="image/webp" href="/src/assets/portrait.webp" />
     <link rel="stylesheet" href="/src/styles/index.css" />
     <style>
       .opening-pending h1 { color: transparent; }
@@ -32,10 +33,19 @@
       } catch {
         /* storage blocked */
       }
+      // The full-screen header is for the first look only: after that, or on a link to a section,
+      // the page opens with the slim bar (ui/topBar.ts).
+      let small = location.hash.length > 1;
+      try {
+        small ||= sessionStorage.getItem('intro-seen') === '1';
+      } catch {
+        /* storage blocked */
+      }
       if (output) document.documentElement.classList.add('output');
+      else if (small) document.documentElement.classList.add('small');
       // The opening draws the name itself, so don't flash the finished one while the page loads.
       // If the main script never takes over, the name comes back on its own.
-      else if (location.hash.length < 2) {
+      else {
         document.documentElement.classList.add('opening-pending');
         setTimeout(() => {
           const c = document.documentElement.classList;
@@ -53,19 +63,19 @@
       <a href="#skills" class="wide-only">Skills</a>
       <a href="#contact">Contact</a>
     </nav>
+    <header class="hero">
+      <h1>Charlie Qiu</h1>
+      <p class="hero-line" data-spec="hero-1">I did ML research on mislabeled data.</p>
+      <p class="hero-line" data-spec="hero-2">CS at Western · looking for a 2027 co-op.</p>
+      <ul class="hero-links" aria-label="Contact">
+        <li><a class="btn btn-main" href="mailto:charlieqiuwork@gmail.com">Email me</a></li>
+        <li><a class="btn" href="/Charlie_Qiu_Resume.pdf">Résumé</a></li>
+        <li><a href="https://github.com/kierukken">GitHub</a></li>
+        <li><a href="https://www.linkedin.com/in/charlieqiu1/">LinkedIn</a></li>
+      </ul>
+    </header>
     <div class="page">
       <main class="main-col">
-        <header class="hero">
-          <h1>Charlie Qiu</h1>
-          <p class="hero-line" data-spec="hero-1">I did ML research on mislabeled data.</p>
-          <p class="hero-line" data-spec="hero-2">CS at Western · looking for a 2027 co-op.</p>
-          <ul class="hero-links" aria-label="Contact">
-            <li><a href="mailto:charlieqiuwork@gmail.com">charlieqiuwork@gmail.com</a></li>
-            <li><a href="/Charlie_Qiu_Resume.pdf">Résumé</a></li>
-            <li><a href="https://github.com/kierukken">GitHub</a></li>
-            <li><a href="https://www.linkedin.com/in/charlieqiu1/">LinkedIn</a></li>
-          </ul>
-        </header>
         <section id="about">
           <h2 data-spec="about">About</h2>
           <p data-decode>I'm a second-year Computer Science student at Western, minoring in Math. What pulled me in was how powerful these models are, and I wanted to know why. Now I run them on my own machine and read up on ideas like speculative decoding and LoRA.</p>

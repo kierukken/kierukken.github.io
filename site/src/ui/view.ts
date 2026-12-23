@@ -2,12 +2,15 @@ import type Lenis from 'lenis';
 import { triggerSkip } from '../core/skip.ts';
 import { prefersReducedMotion } from '../core/motion.ts';
 import { forgetIntro } from '../intro/mode.ts';
+import { isSmall } from './topBar.ts';
 import { markFacts } from './keyFacts.ts';
 
 /** The page has two looks: the draft (dark, writing itself) and the output (finished, ink on paper). */
 const root = document.documentElement;
 /** What the reader's place is measured against. */
 const ANCHORS = 'h1, h2, h3, h4, .hero-line, p, figure, .skills > div';
+/** The slim bar stays on screen, so nothing in it marks a place. */
+const inPage = (e: Element) => !isSmall() || !!e.closest('.page');
 /** Closer to the top than this counts as the top. */
 const TOP_PX = 40;
 /** A click this soon after a switch is the end of a double-click, not a wish to switch back. */
@@ -38,15 +41,16 @@ function finishWriting(): void {
   markFacts();
 }
 
-function showOutput(lenis: Lenis | null): void {
+function showOutput(lenis: Lenis | null, onLook: () => void): void {
   // Both looks share the text but not its height, so hold on to what the reader is looking at.
   const el =
     window.scrollY < TOP_PX
       ? undefined
-      : [...document.querySelectorAll(ANCHORS)].find((e) => e.getBoundingClientRect().top > -20);
+      : [...document.querySelectorAll(ANCHORS)].find((e) => inPage(e) && e.getBoundingClientRect().top > -20);
   const before = el?.getBoundingClientRect().top ?? 0;
   finishWriting();
   root.classList.add('output');
+  onLook();
   const goal = el ? window.scrollY + el.getBoundingClientRect().top - before : 0;
   if (lenis) {
     lenis.resize(); // it re-measures on a delay, and would clamp to the old height
@@ -84,8 +88,9 @@ async function replay(lenis: Lenis | null): Promise<void> {
   location.reload();
 }
 
-/** The button that turns the draft into the output, and the output back into a fresh draft. */
-export function mountView(getLenis: () => Lenis | null): void {
+/** `onLook` runs as soon as the look has changed, before anything is painted.
+ *  The button that turns the draft into the output, and the output back into a fresh draft. */
+export function mountView(getLenis: () => Lenis | null, onLook: () => void = () => {}): void {
   if (isOutput()) finishWriting(); // asked for by the link, chosen before, or reduced motion
   if (isOutput() && prefersReducedMotion()) return; // nothing to replay
 
@@ -117,7 +122,7 @@ export function mountView(getLenis: () => Lenis | null): void {
   place();
 
   const showIt = () => {
-    showOutput(getLenis());
+    showOutput(getLenis(), onLook);
     relabel();
     place();
   };

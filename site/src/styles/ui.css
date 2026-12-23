@@ -30,8 +30,8 @@
   color: var(--pencil);
 }
 
-/* Top-right, over the rail column above the sticky net panel (top: 12vh): the main column never
-   reaches there, at any width >= 820 px (a left gutter only exists above ~1340 px). */
+/* Top-right: over the portrait's hair at first, then over the rail column above the sticky net panel
+   (top: 12vh). The text never reaches there at any width >= 820 px. */
 .section-index {
   position: fixed;
   right: 24px;
@@ -90,9 +90,20 @@
 }
 
 /* Contact, first thing under the tagline. Plain links: nobody waits for these to be written. */
-.hero-links { display: flex; flex-wrap: wrap; gap: 4px 28px; list-style: none; margin: 24px 0 0; padding: 0; transition: opacity 300ms ease-out; }
-.hero-links a { display: inline-block; padding: 6px 0; color: var(--ink); text-underline-offset: 0.3em; }
-.hero-links a:hover { color: var(--acc); }
-.hero-links a:focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
-.intro-on .hero-links { opacity: 0; } /* the portrait has the screen to itself */
-.intro-on .hero-links:focus-within { opacity: 1; }
+.hero-links { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; list-style: none; margin: 30px 0 0; padding: 0; font: 15px/1.5 var(--mono); transition: opacity 300ms ease-out; }
+.hero-links a { display: inline-block; padding: 11px 0; color: var(--ink); text-underline-offset: 0.3em; }
+.hero-links .btn { padding: 10px 18px; border: 1px solid var(--ink); text-decoration: none; }
+.hero-links .btn-main { background: var(--btn); border-color: var(--btn); color: #14171c; font-weight: 600; }
+.hero-links li:has(.btn) + li:has(.btn) { margin-left: -12px; }
+.hero-links a:not(.btn-main):hover { color: var(--acc); }
+.hero-links .btn:not(.btn-main):hover { border-color: var(--acc); }
+.hero-links .btn-main:hover { background: var(--ink); border-color: var(--ink); color: var(--bg); }
+.hero-links a:focus-visible { outline: 1px solid var(--acc); outline-offset: 3px; }
+.intro-on .hero-links, .opening-pending .hero-links { opacity: 0; } /* the portrait has the screen to itself */
+:is(.intro-on, .opening-pending) .hero-links:focus-within { opacity: 1; }
+@media (max-width: 819px) {
+  .hero-links { gap: 8px 16px; margin-top: 20px; font-size: 14px; }
+  .hero-links a { padding: 12px 0; } /* 44 px to tap */
+  .hero-links .btn { padding: 11px 13px; }
+  .hero-links li:has(.btn) + li:has(.btn) { margin-left: -8px; }
+}

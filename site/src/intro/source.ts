@@ -1,12 +1,10 @@
-import { PORTRAIT_H, PORTRAIT_W, drawPortrait } from './portrait.ts';
-
 export type Grid = { cols: number; rows: number; gap: number };
 export type Pixels = { width: number; height: number; data: Uint8ClampedArray };
 export type Box = { left: number; right: number; top: number; bottom: number };
 
-/** Dot grid over the whole window; finer on phones, where the portrait is smaller. */
+/** Dot grid over the whole window; finer on phones, where the portrait is smaller. The still portrait uses the same one. */
 export function makeGrid(w: number, h: number): Grid {
-  const gap = w < 820 ? 4 : 5;
+  const gap = w < 820 ? 4 : 6;
   return { cols: Math.floor(w / gap), rows: Math.floor(h / gap), gap };
 }
 
@@ -43,33 +41,13 @@ export function letterOf(grid: Grid, boxes: Box[]): Float32Array {
   return out;
 }
 
-/** Height not covered by the phone's bottom bars (28 px strip + 48 px buttons, see ui.css). */
-export function usableHeight(w: number, h: number): number {
-  return w < 820 ? h - 76 : h;
-}
-
-/** Portrait centred on screen with the name centred beneath it. */
-export function introLayout(w: number, h: number, nameW: number, nameH: number) {
-  const margin = h * 0.06;
-  const space = h * 0.02;
-  const height = Math.max(0, Math.min(h - 2 * margin - space - nameH, (w * 0.8 * PORTRAIT_H) / PORTRAIT_W));
-  const width = (height * PORTRAIT_W) / PORTRAIT_H;
-  const y = (h - height - space - nameH) / 2;
-  return {
-    portrait: { x: (w - width) / 2, y, width, height },
-    name: { x: (w - nameW) / 2, y: y + height + space },
-  };
-}
-
 export type IntroImage = {
   px: Pixels;
   /** Each letter's box in the image. */
   boxes: Box[];
-  /** Translation from the name in the image to the real heading. */
-  shift: { x: number; y: number };
 };
 
-/** The one picture the dots settle into. Null without a 2D context or layout. */
+/** The name exactly where it is on the page, for the dots to settle into. Null without a 2D context or layout. */
 export function introImage(
   h1: HTMLElement,
   letters: { char: string }[],
@@ -78,36 +56,26 @@ export function introImage(
   h: number,
 ): IntroImage | null {
   if (rects.length === 0 || rects.some((r) => !r || r.width === 0)) return null;
-  const rs = rects as DOMRect[];
-  const left = Math.min(...rs.map((r) => r.left));
-  const top = Math.min(...rs.map((r) => r.top));
-  const nameW = Math.max(...rs.map((r) => r.right)) - left;
-  const nameH = Math.max(...rs.map((r) => r.bottom)) - top;
   const canvas = document.createElement('canvas');
   canvas.width = w;
   canvas.height = h;
   const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) return null;
-
-  const at = introLayout(w, usableHeight(w, h), nameW, nameH);
-  drawPortrait(ctx, at.portrait.x, at.portrait.y, at.portrait.width);
-
-  const shift = { x: left - at.name.x, y: top - at.name.y };
   const cs = getComputedStyle(h1);
   ctx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
   ctx.fillStyle = '#fff';
   ctx.textBaseline = 'alphabetic';
-  const boxes = rs.map((r, i) => {
-    const x = r.left - shift.x;
-    const y = r.top - shift.y;
+  const boxes = (rects as DOMRect[]).map((r, i) => {
     const m = ctx.measureText(letters[i].char);
+    const baseline = r.top + (r.height - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent;
     ctx.save();
     // Canvas has no dependable font-stretch: squeeze each glyph to the width it has on the page.
-    ctx.translate(x, y + (r.height - m.fontBoundingBoxAscent - m.fontBoundingBoxDescent) / 2 + m.fontBoundingBoxAscent);
+    ctx.translate(r.left, baseline);
     ctx.scale(r.width / m.width, 1);
     ctx.fillText(letters[i].char, 0, 0);
     ctx.restore();
-    return { left: x, right: x + r.width, top: y, bottom: y + r.height };
+    // The ink's height, not the line's: the two lines of the name overlap otherwise.
+    return { left: r.left, right: r.right, top: baseline - m.actualBoundingBoxAscent, bottom: baseline + m.actualBoundingBoxDescent };
   });
-  return { px: ctx.getImageData(0, 0, w, h), boxes, shift };
+  return { px: ctx.getImageData(0, 0, w, h), boxes };
 }

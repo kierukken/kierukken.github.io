@@ -97,6 +97,8 @@ test('moving the slider before the data arrives applies once it does', async ({ 
 test('the data is not fetched until the chart is near, and the chart works without scripts', async ({ page, browser, baseURL }) => {
   const asked: string[] = [];
   page.on('request', (r) => r.url().includes('label-lab') && asked.push(r.url()));
+  // A first visit: the intro has the network to itself. Later the page opens closer to the chart.
+  await page.addInitScript(() => sessionStorage.removeItem('intro-seen'));
   await page.goto('/');
   await page.waitForTimeout(1000);
   expect(asked.filter((u) => DATA.test(u))).toEqual([]);

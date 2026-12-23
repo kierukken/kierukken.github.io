@@ -49,10 +49,10 @@ test.each([['name', false], ['full', true]] as [OpeningMode, boolean][])(
     expect(t.hero()).toBe(true);
     expect(html.contains('intro-on')).toBe(false);
   });
-test('full: dots, then letters at 1100 ms, hero at 1150 ms, dots gone after the last letter', async () => {
+test('full: dots, then letters at 850 ms, hero at 900 ms, dots gone after the last letter', async () => {
   const t = setup('full');
   expect(html.contains('intro-on')).toBe(true);
-  await go(1099);
+  await go(849);
   expect(t.dots.draw).toHaveBeenCalled();
   expect(t.name.play).not.toHaveBeenCalled();
   await go(1);
