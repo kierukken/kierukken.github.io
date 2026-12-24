@@ -21,6 +21,20 @@
 .small .hero h1 { font-size: 25px; flex: none; }
 /* No room on screen; still there for screen readers. */
 .small .hero > .hero-line { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); }
+.bar-ask { display: none; }
+.small .hero h1 { margin-bottom: 18px; } /* room for the line below */
+.small .hero > .bar-ask {
+  display: block;
+  position: absolute;
+  /* No left: it starts where the name does. --left is in ch, which this smaller font would change. */
+  bottom: 6px;
+  margin: 0;
+  font: 12px/14px var(--mono);
+  white-space: nowrap;
+  color: var(--acc);
+}
+.settling.small .bar-ask { animation: bar-ask-in 300ms 500ms ease-out backwards; } /* once the name has nearly landed */
+@keyframes bar-ask-in { from { opacity: 0; } }
 .small .hero .hero-links { margin: 0; flex-wrap: nowrap; font-size: 14px; }
 .small .hero-links .btn { padding: 6px 14px; }
 .small .page { padding-top: var(--bar); }
@@ -38,12 +52,15 @@
   .small .section-index { top: 20px; }
   .bar-away .section-index { opacity: 0; pointer-events: none; }
 }
+@media (min-width: 1241px) { .small .hero h1 { margin-right: 92px; } }
+@media (max-width: 1240px) { .bar-ask span { display: none; } }
 @media (max-width: 1240px) { .small .hero-links li:nth-child(n + 3) { display: none; } } /* also under Contact */
 @media (min-width: 820px) and (max-width: 940px) { .small .section-index .wide-only { display: none; } }
 @media (max-width: 819px) {
   .small { --bar: 60px; --face: 48px; }
   .small .hero { --left: 14px; padding: 0 14px 0 74px; gap: 12px; }
-  .small .hero h1 { font-size: 22px; }
+  .small .hero h1 { font-size: 22px; margin-bottom: 14px; }
+  .small .hero > .bar-ask { bottom: 4px; line-height: 12px; }
   .small .hero .hero-links { margin-left: auto; }
   .small .hero-links .btn { padding: 11px 12px; } /* 44 px to tap */
   .small #about h2 { margin-top: 40px; }

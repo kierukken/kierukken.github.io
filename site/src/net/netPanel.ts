@@ -237,15 +237,11 @@ export class NetPanel {
         ctx.fill();
         if (l === 4) {
           const c = this.cands[i];
-          if (!c) continue;
+          if (!c) continue; // the guesses are scripted: no probability is shown
           const lx = x + 10;
           ctx.fillStyle = `rgba(${i === 0 ? AMBER : DIM},1)`;
           ctx.textAlign = 'left';
-          ctx.fillText(`${label(c.token).slice(0, 8)} ${(c.p * 100).toFixed(0)}%`, lx, y);
-          if (i === 0) {
-            ctx.fillStyle = `rgba(${AMBER},0.9)`;
-            ctx.fillRect(lx, y + 8, Math.max(2, 70 * c.p), 2);
-          }
+          ctx.fillText(label(c.token).slice(0, 8), lx, y);
         }
       }
     }
@@ -257,7 +253,7 @@ export class NetPanel {
     this.stripDots.forEach((d, i) => d.classList.toggle('on', !this.idle && front >= i));
     const w = this.cands[0];
     if (this.stripTok) {
-      this.stripTok.textContent = w ? `${label(w.token)} ${(w.p * 100).toFixed(0)}%` : '';
+      this.stripTok.textContent = w ? label(w.token) : '';
     }
   }
 }

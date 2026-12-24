@@ -88,6 +88,19 @@ test('before the first pulse the HUD shows a neutral idle label, also after skip
   panel.destroy();
 });
 
+// The guesses are scripted, so no made-up probability may be shown beside them.
+test('neither the panel nor the phone strip shows a percentage', () => {
+  const drawn: string[] = [];
+  const ctx = new Proxy({}, { get: (_t, k) => (k === 'fillText' ? (s: string) => drawn.push(s) : () => {}), set: () => true });
+  vi.spyOn(HTMLCanvasElement.prototype, 'getContext').mockReturnValue(ctx as CanvasRenderingContext2D);
+  const panel = new NetPanel(document.querySelector('.net-panel')!, { seed: 7 });
+  panel.pulse(ev(para('generating'), 3));
+  triggerSkip();
+  expect(drawn).toContain('␣x');
+  expect(document.querySelector('.net-strip-tok')!.textContent).toBe('␣x');
+  expect(drawn.join() + document.body.textContent).not.toContain('%');
+});
+
 /** Canvas stub that records which columns of weights are drawn brighter than the resting net. */
 function recorder() {
   const lines: { x: number; alpha: number }[] = [];

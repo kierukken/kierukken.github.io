@@ -17,6 +17,19 @@ test('after the intro the header becomes a bar and About is written in view, wit
   expect(await page.evaluate(() => scrollY)).toBe(0);
 });
 
+test('the bar keeps saying what I am looking for; the full headers say it only once', async ({ page }) => {
+  await fullHeader(page);
+  const ask = page.locator('.bar-ask');
+  await expect(ask).toBeHidden();
+  await page.clock.resume();
+  await expect(html(page)).toHaveClass(/small/, { timeout: 8000 });
+  await expect(ask).toBeInViewport({ ratio: 1 });
+  await expect(ask).toContainText('2027 co-op');
+  await expect(ask).toHaveCSS('opacity', '1');
+  await page.goto('/?view=output');
+  await expect(ask).toBeHidden();
+});
+
 test('the full header stays for a second after its last word', async ({ page }) => {
   await fullHeader(page);
   await page.clock.runFor(900);
@@ -134,10 +147,14 @@ test('the bar fits at every width, clear of the section links', async ({ page })
     await page.setViewportSize({ width, height: 800 });
     const g = await page.evaluate(() => {
       const r = (s: string) => document.querySelector(s)!.getBoundingClientRect();
-      return { side: document.documentElement.scrollWidth - innerWidth, name: r('.hero h1'), links: r('.hero-links'), nav: r('.section-index'), btn: r('.hero-links a').height };
+      return { side: document.documentElement.scrollWidth - innerWidth, name: r('.hero h1'), ask: r('.bar-ask'), bar: r('.hero'), links: r('.hero-links'), nav: r('.section-index'), btn: r('.hero-links a').height };
     });
     expect(g.side, `${width}`).toBeLessThanOrEqual(0);
     expect(g.links.left, `${width}`).toBeGreaterThan(g.name.right);
+    expect(g.links.left, `${width}`).toBeGreaterThan(g.ask.right);
+    expect(Math.abs(g.ask.left - g.name.left), `${width}`).toBeLessThan(2);
+    expect(g.ask.top, `${width}`).toBeGreaterThanOrEqual(g.name.bottom - 1);
+    expect(g.ask.bottom, `${width}`).toBeLessThan(g.bar.bottom);
     if (width >= 820) expect(g.links.right, `${width}`).toBeLessThan(g.nav.left);
     else {
       expect(g.links.right, `${width}`).toBeLessThanOrEqual(width);

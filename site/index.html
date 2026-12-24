@@ -67,6 +67,8 @@
       <h1>Charlie Qiu</h1>
       <p class="hero-line" data-spec="hero-1">I did ML research on mislabeled data.</p>
       <p class="hero-line" data-spec="hero-2">CS at Western · looking for a 2027 co-op.</p>
+      <!-- Shown in the slim bar only, where the two lines above have no room (bar.css). -->
+      <p class="bar-ask" aria-hidden="true"><span>Looking for </span>2027 co-op</p>
       <ul class="hero-links" aria-label="Contact">
         <li><a class="btn btn-main" href="mailto:charlieqiuwork@gmail.com">Email me</a></li>
         <li><a class="btn" href="/Charlie_Qiu_Resume.pdf">Résumé</a></li>
@@ -121,7 +123,6 @@
               <li><a href="#minecraft" style="--x: 69%; --y: 17%; --mx: 40%; --my: 68%">Minecraft server</a></li>
               <li><a href="#steals" style="--x: 80%; --y: 36%; --mx: 62%; --my: 76%">Steals</a></li>
               <li><a href="#bloons" style="--x: 67%; --y: 55%; --mx: 42%; --my: 83%">Bloons clone</a></li>
-              <li><a href="#poolpic" style="--x: 77%; --y: 74%; --mx: 60%; --my: 91%">PoolPic</a></li>
             </ul>
           </nav>
           <h3 class="group" data-reveal>Machine learning</h3>
@@ -130,7 +131,7 @@
               <h4>Group chat model</h4>
               <p class="meta">Built with Claude Code</p>
             </div>
-            <p data-decode>I fine-tuned Qwen 4B on 500K messages so it talks like me and my friends. It was just for fun.</p>
+            <p data-decode>I fine-tuned Qwen 4B on 500K messages so it talks like me and my friends.</p>
           </article>
           <h3 class="group" data-reveal>Systems and team projects</h3>
           <article class="project" id="minecraft">
@@ -172,12 +173,6 @@
             <figure data-reveal>
               <img src="/src/assets/steals.webp" width="1386" height="700" loading="lazy" alt="Steals showing 1,874 clearance items sorted by biggest discount, with filters for size and category" />
             </figure>
-          </article>
-          <article class="project" id="poolpic">
-            <div data-reveal>
-              <h4>PoolPic</h4>
-            </div>
-            <p data-decode>An easy way for friends to share photos with each other.</p>
           </article>
           <h3 class="group" data-reveal>Next</h3>
           <p class="next-up" data-decode>Planned for this winter break: training a small 125M model to imitate a 7B one, to learn how distillation works by doing it.</p>
