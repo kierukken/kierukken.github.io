@@ -9,8 +9,8 @@ import { markFacts } from './keyFacts.ts';
 const root = document.documentElement;
 /** What the reader's place is measured against. */
 const ANCHORS = 'h1, h2, h3, h4, .hero-line, p, figure, .skills > div';
-/** The slim bar stays on screen, so nothing in it marks a place. */
-const inPage = (e: Element) => !isSmall() || !!e.closest('.page');
+/** The slim bar stays on screen, so nothing in it marks a place; nor does text in a closed section. */
+const inPage = (e: Element) => (!isSmall() || !!e.closest('.page')) && !e.closest('details:not([open])');
 /** Closer to the top than this counts as the top. */
 const TOP_PX = 40;
 /** A click this soon after a switch is the end of a double-click, not a wish to switch back. */

@@ -1,48 +1,60 @@
-.map {
-  position: relative;
-  height: 340px;
-  margin: 24px 0 0;
-  border: 1px solid var(--faint);
-  font-size: 14px;
-  line-height: 1.4;
-}
-.map ul { list-style: none; margin: 0; padding: 0; }
-/* Points sit at --x/--y; phones, too narrow for that spread, use --mx/--my. */
-.map a,
-.map-cluster { position: absolute; left: var(--x); top: var(--y); white-space: nowrap; }
-.map a {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px;
-  color: var(--ink);
-  text-decoration: none;
-}
-.map a::before {
-  content: '';
-  width: 8px;
-  height: 8px;
-  border: 1px solid var(--ink);
-  border-radius: 50%;
-  background: var(--ink);
-}
-.map a:hover { color: var(--acc); }
-.map a:hover::before { border-color: var(--acc); background: var(--acc); }
-.map a:focus-visible,
-.project a:focus-visible,
-.project video:focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
-.map-cluster { color: var(--dim); }
+/* Each project: a stage beside its text, then numbers, then sections that open. */
+.group { margin: 96px 0 0; font: 400 16px/1.8 var(--mono); color: var(--dim); border-bottom: 1px solid var(--faint); }
+.next-up { margin: 24px 0 0; max-width: 68ch; }
+.project { --demo: var(--acc); --fail: #e5534b; margin-top: 88px; scroll-margin-top: 24px; }
+.project h3 { margin: 0; font: 900 32px/1.1 var(--display); font-stretch: 87.5%; }
+.project .meta { margin: 10px 0 0; }
+.project p[data-decode] { margin: 16px 0 0; }
+.show { display: grid; gap: 24px 48px; align-items: center; }
+/* Nothing on it: no script, or nothing to show yet. */
+.stage:empty { display: none; }
+.stage { border: 1px solid var(--faint); padding: 16px; min-width: 0; }
+.stage canvas { display: block; width: 100%; height: 200px; }
+.stage-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 12px; font: 14px/1.4 var(--mono); }
+.stage-bar p, .stage-note { margin: 0; }
+.stage-bar button { flex: none; min-height: 44px; padding: 8px 16px; font: inherit; color: var(--ink); background: none; border: 1px solid var(--demo); border-radius: 0; cursor: pointer; }
+.stage-bar button:hover { background: var(--btn); border-color: var(--btn); color: #14171c; }
+.stage-note { margin-top: 10px; font: 13px/1.4 var(--mono); color: var(--dim); }
+.stage-media { margin: 0; min-width: 0; }
+.stage-media :is(img, video) { display: block; width: 100%; height: auto; border: 1px solid var(--faint); background: var(--bg); }
+.stage-media.tall video { max-width: 230px; margin: 0 auto; }
 
-.group { margin: 72px 0 0; font: 400 16px/1.8 var(--mono); color: var(--dim); border-bottom: 1px solid var(--faint); }
-.next-up { margin: 24px 0 0; }
-.project { margin-top: 40px; scroll-margin-top: 24px; }
-.project h4 { margin: 0; font-size: 20px; line-height: 1.4; font-weight: 700; }
-.project .meta { margin-bottom: 0; }
-.project p[data-decode] { margin: 12px 0; }
-.project figure { margin: 24px 0 0; }
-.project img,
-.project video { display: block; width: 100%; height: auto; border: 1px solid var(--faint); }
-.project video { max-width: 270px; background: var(--bg); }
+.facts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 24px; margin: 32px 0 0; padding: 16px 0; border: solid var(--faint); border-width: 1px 0; }
+.facts > div { display: flex; flex-direction: column-reverse; justify-content: flex-end; }
+.facts dt { font: 14px/1.4 var(--mono); color: var(--dim); }
+.facts dd { margin: 0; font: 800 30px/1.2 var(--display); font-variant-numeric: lining-nums; }
+
+.more { margin-top: 32px; border-top: 1px solid var(--faint); }
+.facts + .more { margin-top: 0; border-top: 0; }
+.more details { border-bottom: 1px solid var(--faint); }
+.more summary { display: flex; align-items: center; gap: 12px; min-height: 48px; cursor: pointer; list-style: none; font: 500 16px/1.4 var(--mono); }
+.more summary::-webkit-details-marker { display: none; }
+.more summary::before { content: '+'; width: 1ch; color: var(--demo); }
+.more details[open] summary::before { content: '\2212'; }
+.more summary:hover { text-decoration: underline; text-underline-offset: 0.3em; }
+.more details p { max-width: 68ch; margin: 0 0 16px; padding-left: calc(1ch + 12px); }
+.project :is(a, button, summary, video):focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
+
+@media (min-width: 1000px) {
+  .show:has(.stage:not(:empty), .stage-media) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .swap :is(.stage, .stage-media) { order: -1; }
+}
+@media (max-width: 999px) { :is(.stage, .stage-media) { order: -1; } }
+@media (min-width: 820px) {
+  /* The dark page's text column is narrow: projects run on under the panel, which fades (ui/showcase.ts). */
+  html:not(.output) #next { margin-right: calc(-1 * (360px + 48px)); }
+  #next > p[data-decode] { max-width: 68ch; }
+}
+@media (max-width: 819px) {
+  .project { margin-top: 72px; }
+  .project h3 { font-size: 28px; }
+  .stage { padding: 12px; }
+  .stage canvas { height: 170px; }
+  .facts { gap: 0 12px; }
+  .facts dd { font-size: 25px; }
+}
+.rail, .net-strip > * { transition: opacity 300ms ease-out; }
+.on-projects :is(.rail, .net-strip > *) { opacity: 0; }
 
 .skills { margin: 0; }
 #contact { padding-bottom: 96px; }
@@ -54,11 +66,4 @@
 .skills a:focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
 @media (max-width: 819px) {
   .skills > div { grid-template-columns: 1fr; }
-}
-
-/* Narrow columns, tablets included: the tall arrangement, so labels don't collide. */
-@media (max-width: 1100px) {
-  .map { height: 460px; }
-  .map a,
-  .map-cluster { left: var(--mx); top: var(--my); }
 }

@@ -49,7 +49,7 @@
 .output section { display: grid; grid-template-columns: 200px minmax(0, 1fr); gap: 0 48px; padding: 40px 0 72px; border-top: 1px solid var(--ink); }
 .output section > * { grid-column: 2; min-width: 0; }
 .output section > h2 { grid-column: 1; grid-row: 1 / span 40; align-self: start; margin: 0; font-size: 32px; line-height: 1.1; }
-.output section > p, .output .project > p { max-width: 62ch; margin: 0 0 0.9em; }
+.output section > p { max-width: 62ch; margin: 0 0 0.9em; }
 .output .meta { font: 14px/1.55 var(--mono); margin-bottom: 20px; }
 .output .chart { font: 15px/1.4 var(--mono); max-width: 720px; margin: 24px 0 32px; }
 .output .chart caption { font: 600 20px/1.4 var(--display); }
@@ -59,17 +59,13 @@
 .output .lab input:focus-visible { outline-offset: -8px; }
 .output .chart-note { font-size: 14px; }
 
-.output .map { font: 14px/1.4 var(--mono); max-width: 720px; margin-top: 12px; }
-.output .map a:hover { color: var(--ink); text-decoration: underline; }
-.output .map a:hover::before { border-color: var(--ink); background: #ffb000; }
 .output .group { border: 0; margin: 72px 0 0; font: 14px/1.5 var(--mono); color: var(--dim); }
-.output .project { margin-top: 28px; }
-.output .project + .project { margin-top: 64px; }
-.output .project h4 { font: 800 34px/1.1 var(--display); font-stretch: 87.5%; margin-bottom: 8px; }
-.output .project .meta { margin-bottom: 14px; }
-.output .project figure { margin-top: 28px; }
-.output #league-wrapped { display: grid; grid-template-columns: minmax(0, 1fr) 230px; grid-template-rows: auto 1fr; gap: 0 40px; }
-.output #league-wrapped figure { grid-column: 2; grid-row: 1 / span 2; margin: 0; }
+.output .project { --demo: #a35f00; --fail: #c4352d; margin-top: 88px; } /* amber dots are too faint on paper */
+.output #next > .project:first-of-type { margin-top: 32px; }
+.output .project h3 { font: 800 34px/1.1 var(--display); font-stretch: 87.5%; margin-bottom: 8px; }
+.output .project .meta { margin: 0 0 14px; }
+.output .project p[data-decode] { margin: 0; }
+.output .more summary { font: 500 15px/1.4 var(--mono); }
 
 .output .skills { font-size: 18px; }
 .output .skills dt { font: 14px/2 var(--mono); }
@@ -99,8 +95,8 @@
   .output .hero { padding-bottom: 44px; } /* no bar on this page */
   .output section { padding: 28px 0 52px; }
   .output section > h2 { margin-bottom: 20px; }
-  .output #league-wrapped { display: block; }
-  .output #league-wrapped figure { max-width: 230px; margin-top: 24px; }
+  .output .project { margin-top: 64px; }
+  .output .project h3 { font-size: 30px; }
 }
 @media print {
   .skip-btn, .section-index { display: none; }
@@ -110,7 +106,9 @@
   .output .hero h1 { width: auto; font-size: 72px; }
   .output .hero-line { max-width: none; }
   .output .bar { print-color-adjust: exact; -webkit-print-color-adjust: exact; }
-  figure, .output .map { break-inside: avoid; }
-  h2, h4, .group, .meta { break-after: avoid; }
-  .output #league-wrapped figure { display: none; } /* a video prints as an empty box */
+  figure, .stage, .facts, .more details { break-inside: avoid; }
+  h2, h3, .meta { break-after: avoid; }
+  .stage-bar button, .stage-note { display: none; }
+  #league-wrapped figure { display: none; }
+  #league-wrapped .show { grid-template-columns: minmax(0, 1fr) !important; } /* a video prints as an empty box */
 }

@@ -47,7 +47,7 @@ test.describe('reading the output', () => {
     const top = () =>
       page.evaluate(() => {
         const w = window as unknown as { __el?: Element };
-        w.__el ??= [...document.querySelectorAll('.page :is(h2, h3, h4, p)')].find((e) => e.getBoundingClientRect().top > 0)!;
+        w.__el ??= [...document.querySelectorAll('.page :is(h2, h3, h4, p)')].find((e) => !e.closest('details:not([open])') && e.getBoundingClientRect().top > 0)!;
         return w.__el.getBoundingClientRect().top;
       });
     const before = await top();
@@ -77,7 +77,7 @@ test('a link with ?view=output opens the light page at once, without remembering
   await expect(html(page)).toHaveClass(/output/);
   await expect(button(page)).toHaveText('Generate it again');
   await expect(page.locator('.intro-canvas')).toHaveCount(0);
-  await expect(page.locator('#contact p .decode-layer')).toContainText('2027 co-op');
+  await expect(page.locator('#contact p .decode-layer')).toContainText('starting May 2027');
   expect(await page.evaluate(() => localStorage.getItem('view'))).toBeNull();
   // Replaying leaves the link behind, or it would open finished again.
   const reloaded = page.waitForEvent('load');
@@ -148,7 +148,7 @@ test.describe('coming back', () => {
     await expect(html(page)).toHaveClass(/output/);
     await expect(button(page)).toBeAttached();
     await page.waitForTimeout(600); // fonts and Lenis settle
-    await expect(page.locator('#steals h4')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#steals h3')).toBeInViewport({ ratio: 1 });
   });
 
   test('reduced motion gets the output without a button', async ({ browser }) => {
@@ -225,35 +225,13 @@ test('the amber line stays on the edge of the light page', async ({ page }) => {
   expect(Math.abs(gap.line - gap.light)).toBeLessThanOrEqual(12);
 });
 
-test('paper leaves out the video and keeps the map whole', async ({ page }) => {
+test('paper leaves out the video', async ({ page }) => {
   await returningVisitor(page);
   await page.goto('/');
   await readOutput(page);
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('#league-wrapped figure')).toBeHidden();
-  await expect(page.locator('.map')).toHaveCSS('break-inside', 'avoid');
   await expect(page.locator('#steals figure')).toBeVisible();
-});
-
-test('map labels never collide at in-between widths, in either look', async ({ page }) => {
-  await returningVisitor(page);
-  await page.goto('/#next');
-  const hits = () =>
-    page.locator('.map').evaluate((m) => {
-      const items = [...m.querySelectorAll<HTMLElement>('a, .map-cluster')].map((el) => ({ t: el.textContent, r: el.getBoundingClientRect() }));
-      const box = m.getBoundingClientRect();
-      return items.flatMap((a, i) => [
-        ...(a.r.right > box.right ? [`${a.t} leaves the map`] : []),
-        ...items.slice(i + 1).filter((b) => a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom - 6 && b.r.top < a.r.bottom - 6).map((b) => `${a.t} over ${b.t}`),
-      ]);
-    });
-  for (const look of ['draft', 'output']) {
-    if (look === 'output') await readOutput(page);
-    for (const width of [375, 820, 900, 1024, 1101, 1200, 1440]) {
-      await page.setViewportSize({ width, height: 800 });
-      expect(await hits(), `${look} at ${width}`).toEqual([]);
-    }
-  }
 });
 
 test('links in the output stay dark when pointed at', async ({ page }) => {
@@ -353,6 +331,6 @@ for (const path of ['/', '/?view=output']) {
         .filter((x) => x.h < 24),
     );
     expect(small).toEqual([]);
-    for (const s of ['.map-cluster', '.meta', '.group', '.chart-note', '.skills dt']) expect(await contrast(page, s), s).toBeGreaterThanOrEqual(4.5);
+    for (const s of ['.meta', '.group', '.chart-note', '.skills dt', '.facts dt', '.stage-note']) expect(await contrast(page, s), s).toBeGreaterThanOrEqual(4.5);
   });
 }

@@ -322,39 +322,6 @@ test('the fixed buttons never overlap and the page never scrolls sideways', asyn
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
-test('project map: every point leads to its project, and no labels collide or leave the map', async ({ page }, info) => {
-  await page.goto('/');
-  await page.locator('.skip-btn').click();
-  const map = page.locator('.map');
-  await map.scrollIntoViewIfNeeded();
-  const problems = await map.evaluate((m) => {
-    const box = m.getBoundingClientRect();
-    const out: string[] = [];
-    const items = [...m.querySelectorAll<HTMLElement>('a, .map-cluster')].map((el) => ({ el, r: el.getBoundingClientRect() }));
-    for (const { el, r } of items) {
-      if (r.left < box.left || r.right > box.right || r.top < box.top || r.bottom > box.bottom) out.push(`${el.textContent} leaves the map`);
-      if (el.matches('a') && !document.querySelector(el.getAttribute('href')!)) out.push(`${el.textContent} leads nowhere`);
-    }
-    items.forEach((a, i) =>
-      items.slice(i + 1).forEach((b) => {
-        if (a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom - 6 && b.r.top < a.r.bottom - 6) out.push(`${a.el.textContent} over ${b.el.textContent}`);
-      }),
-    );
-    return out;
-  });
-  expect(problems).toEqual([]);
-  await map.screenshot({ path: `test-results/screens/${info.project.name}-map.png` });
-  await page.locator('#steals').scrollIntoViewIfNeeded();
-  await expect.poll(() => page.locator('#steals img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1386);
-});
-test('picking a point on the map jumps there and that project is ready', async ({ page }) => {
-  await page.goto('/#next');
-  await expect(page.locator('.map')).toHaveClass(/is-complete/, { timeout: 5000 });
-  await page.locator('.map a', { hasText: 'Steals' }).click();
-  await expect(page.locator('#steals p[data-decode]')).toHaveClass(/is-final/, { timeout: 1000 });
-  await expect(page.locator('#steals h4')).toBeInViewport();
-});
-
 test('skills: listed in full', async ({ page }, info) => {
   await page.goto('/');
   await page.locator('.skip-btn').click();

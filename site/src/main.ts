@@ -18,6 +18,7 @@ import { mountPortrait, portraitCells, portraitImage, portraitReady } from './in
 import { introImage, letterOf, makeGrid, sampleTargets } from './intro/source.ts';
 import { mountLabelLab } from './lab/labelLab.ts';
 import { Reveal } from './ui/reveal.ts';
+import { mountShowcase } from './ui/showcase.ts';
 import { isSmall, mountTopBar } from './ui/topBar.ts';
 import { mountView } from './ui/view.ts';
 
@@ -162,6 +163,7 @@ async function init(): Promise<void> {
       portrait.draw();
     },
   );
+  mountShowcase(document.querySelector<HTMLElement>('#next')!);
   portrait.draw();
 
   // Wait (capped) for webfonts so nothing reflows mid-animation. Budget: tagline and first

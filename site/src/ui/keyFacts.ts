@@ -2,8 +2,8 @@
 export const KEY_FACTS: readonly string[] = [
   '2027 co-op.',
   'Flag rates ranged from 18% to 38% depending on the group.',
-  'which has kept uptime above 99%.',
-  'we shipped a game with 3 towers, 14 enemy tiers and 40 rounds in 6 weeks.',
+  'restarts it if it crashes.',
+  'We shipped it in 6 weeks.',
   'I fine-tuned Qwen 4B on 500K messages',
 ];
 

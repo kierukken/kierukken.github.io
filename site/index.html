@@ -111,68 +111,161 @@
         </section>
         <section id="next">
           <h2 data-spec="projects">Selected projects</h2>
-          <p data-decode>Here's what I've built, grouped by how similar the projects are. Pick a point to jump to it.</p>
-          <nav class="map" aria-label="Projects" data-reveal>
-            <span class="map-cluster" style="--x: 6%; --y: 5%; --mx: 6%; --my: 2%" aria-hidden="true">machine learning</span>
-            <span class="map-cluster" style="--x: 69%; --y: 5%; --mx: 52%; --my: 63%" aria-hidden="true">systems &amp; apps</span>
-            <ul>
-              <li><a href="#research" style="--x: 6%; --y: 24%; --mx: 4%; --my: 11%">Research</a></li>
-              <li><a href="#chat-model" style="--x: 14%; --y: 52%; --mx: 10%; --my: 25%">Group chat model</a></li>
-              <li><a href="#league-wrapped" style="--x: 41%; --y: 34%; --mx: 30%; --my: 40%">League Wrapped</a></li>
-              <li><a href="#uw-scavenger" style="--x: 44%; --y: 62%; --mx: 24%; --my: 52%">UW Scavenger</a></li>
-              <li><a href="#minecraft" style="--x: 69%; --y: 17%; --mx: 40%; --my: 68%">Minecraft server</a></li>
-              <li><a href="#steals" style="--x: 80%; --y: 36%; --mx: 62%; --my: 76%">Steals</a></li>
-              <li><a href="#bloons" style="--x: 67%; --y: 55%; --mx: 42%; --my: 83%">Bloons clone</a></li>
-            </ul>
-          </nav>
-          <h3 class="group" data-reveal>Machine learning</h3>
+          <p data-decode>Here's what I've built. The moving pictures show how each project really works, so press the buttons.</p>
           <article class="project" id="chat-model">
-            <div data-reveal>
-              <h4>Group chat model</h4>
-              <p class="meta">Built with Claude Code</p>
+            <div class="show">
+              <div class="show-text">
+                <div data-reveal>
+                  <h3>Group chat model</h3>
+                  <p class="meta">Built with Claude Code</p>
+                </div>
+                <p data-decode>I fine-tuned Qwen 4B on 500K messages so it talks like me and my friends.</p>
+              </div>
             </div>
-            <p data-decode>I fine-tuned Qwen 4B on 500K messages so it talks like me and my friends.</p>
+            <dl class="facts" data-reveal>
+              <div><dt>messages</dt><dd>500K</dd></div>
+              <div><dt>parameters</dt><dd>4B</dd></div>
+              <div><dt>training, on one GPU</dt><dd>2.5 h</dd></div>
+            </dl>
+            <div class="more" data-reveal>
+              <details>
+                <summary>How I trained it</summary>
+                <p>A LoRA fine-tune (r=32, bf16) of Qwen3.5-4B-Base with Unsloth and TRL. One epoch took about 2.5 hours on my RTX 5070 Ti (16 GB), which was longer than I expected.</p><p>Everyone in the chat agreed to their messages being used.</p>
+              </details>
+            </div>
           </article>
-          <h3 class="group" data-reveal>Systems and team projects</h3>
+          <article class="project swap" id="bloons">
+            <div class="show">
+              <div class="show-text">
+                <div data-reveal>
+                  <h3>Bloons Tower Defense clone</h3>
+                  <p class="meta">Design lead, team of 4 · Java · LibGDX · UML · June 2025</p>
+                </div>
+                <p data-decode>I led the design and wrote the code that joined everyone's modules into one playable game. We shipped it in 6 weeks.</p>
+              </div>
+              <div class="stage" data-demo="bloons" data-reveal></div>
+            </div>
+            <dl class="facts" data-reveal>
+              <div><dt>enemy tiers</dt><dd>14</dd></div>
+              <div><dt>rounds</dt><dd>40</dd></div>
+              <div><dt>towers</dt><dd>3</dd></div>
+            </dl>
+            <div class="more" data-reveal>
+              <details>
+                <summary>How it works</summary>
+                <p>All 14 enemy tiers are one class. A hit lowers the tier, and the tier decides the speed and the picture.</p><p>The three towers share a parent class, so a new one mostly needs its own numbers and upgrades.</p>
+              </details>
+              <details>
+                <summary>The hardest part</summary>
+                <p>Everyone's code did things differently. I had to understand each person's before I could join it into one game.</p>
+              </details>
+              <details>
+                <summary>What I'd change</summary>
+                <p>Each hit loads a new image without freeing the old one, and dragging a tower to place it does the same thing every frame. I'd load each image once and share it.</p>
+              </details>
+            </div>
+          </article>
           <article class="project" id="minecraft">
-            <div data-reveal>
-              <h4>Modded Minecraft server</h4>
-              <p class="meta">Oracle Cloud · Oracle Linux · Bash · SSH · June 2024 – present</p>
+            <div class="show">
+              <div class="show-text">
+                <div data-reveal>
+                  <h3>Modded Minecraft server</h3>
+                  <p class="meta">Solo · Oracle Cloud · Oracle Linux · Bash · SSH · June 2024 – present</p>
+                </div>
+                <p data-decode>I run a modded server for a community of 20+ players. A Bash watchdog checks the server every 10 seconds and restarts it if it crashes.</p>
+              </div>
+              <div class="stage" data-demo="minecraft" data-reveal></div>
             </div>
-            <p data-decode>I run a modded server for a community of 20+ players. It backs itself up every week, and a Bash watchdog checks it every 10 seconds and restarts it if it fails, which has kept uptime above 99%. When mod incompatibilities stopped people from joining, I fixed those too.</p>
-          </article>
-          <article class="project" id="bloons">
-            <div data-reveal>
-              <h4>Bloons Tower Defense clone</h4>
-              <p class="meta">Java · LibGDX · UML · June 2025 · <a href="https://github.com/kierukken/BloonsTowerDefenseRemake">GitHub</a></p>
+            <dl class="facts" data-reveal>
+              <div><dt>players</dt><dd>20+</dd></div>
+              <div><dt>between checks</dt><dd>10 s</dd></div>
+              <div><dt>world backups</dt><dd>Weekly</dd></div>
+            </dl>
+            <div class="more" data-reveal>
+              <details>
+                <summary>What went wrong</summary>
+                <p>Java version mismatches, heavy lag, and players who couldn't join. I debugged what was keeping people out.</p><p>For the lag, I tuned the JVM flags to shorten garbage collection pauses and adjusted the mod settings.</p>
+              </details>
             </div>
-            <p data-decode>I led the design for a team of 4, and we shipped a game with 3 towers, 14 enemy tiers and 40 rounds in 6 weeks. I also wrote the code that joined everyone's modules into one playable game.</p>
           </article>
-          <article class="project" id="uw-scavenger">
-            <div data-reveal>
-              <h4>UW Scavenger</h4>
-              <p class="meta">Hack the North 2024 · Python · Groq API · HTML/CSS · <a href="https://github.com/savirsingh/uw-scavenger-htn-2024">GitHub</a></p>
+          <article class="project swap" id="uw-scavenger">
+            <div class="show">
+              <div class="show-text">
+                <div data-reveal>
+                  <h3>UW Scavenger</h3>
+                  <p class="meta">Hack the North 2024 · team of 4 · Python · Groq API · HTML/CSS · <a href="https://github.com/savirsingh/uw-scavenger-htn-2024">GitHub</a></p>
+                </div>
+                <p data-decode>A scavenger hunt that helps new students learn the Waterloo campus. I designed the interface and wrote the script that asks an LLM for riddle-style hints.</p>
+              </div>
+              <div class="stage" data-demo="scavenger" data-reveal></div>
             </div>
-            <p data-decode>My team of 4 built this scavenger hunt in 36 hours to help new students learn the Waterloo campus. I designed the interface and wrote the script that asks an LLM for riddle-style hints.</p>
+            <dl class="facts" data-reveal>
+              <div><dt>to build it</dt><dd>36 h</dd></div>
+              <div><dt>live demos</dt><dd>2</dd></div>
+              <div><dt>riddles per hunt</dt><dd>3</dd></div>
+            </dl>
+            <div class="more" data-reveal>
+              <details>
+                <summary>How it works</summary>
+                <p>An organizer describes each item and where it's hidden, and an LLM turns that into a riddle that never names the item. Players enter the code they find on the item to get the next riddle.</p>
+              </details>
+              <details>
+                <summary>How it went</summary>
+                <p>We finished a working version and demoed it twice.</p>
+              </details>
+            </div>
           </article>
-          <h3 class="group" data-reveal>Built with Claude Code</h3>
           <article class="project" id="league-wrapped">
-            <div data-reveal>
-              <h4>League Wrapped</h4>
+            <div class="show">
+              <div class="show-text">
+                <div data-reveal>
+                  <h3>League Wrapped</h3>
+                  <p class="meta">Built with Claude Code</p>
+                </div>
+                <p data-decode>It turns a player's year of League of Legends into a short video that makes fun of their stats. This one is mine.</p>
+              </div>
+              <figure class="stage-media tall" data-reveal>
+                <video controls muted playsinline preload="none" width="540" height="960" poster="/src/assets/league-wrapped.webp" src="/src/assets/league-wrapped.mp4" aria-label="My 2026 League of Legends recap video, 54 seconds, no sound"></video>
+              </figure>
             </div>
-            <p data-decode>It turns a player's year of League of Legends into a short video that makes fun of their stats. This one is mine.</p>
-            <figure data-reveal>
-              <video controls muted playsinline preload="none" width="540" height="960" poster="/src/assets/league-wrapped.webp" src="/src/assets/league-wrapped.mp4" aria-label="My 2026 League of Legends recap video, 54 seconds, no sound"></video>
-            </figure>
+            <div class="more" data-reveal>
+              <details>
+                <summary>How it works</summary>
+                <p>The stats come from the Riot API. Claude Code proposed which ones to use, and I said which to keep.</p>
+              </details>
+              <details>
+                <summary>My part</summary>
+                <p>The idea, the format and the tone. I researched the tech stack first, then left the final choice to Claude Code.</p>
+              </details>
+              <details>
+                <summary>The hardest part</summary>
+                <p>Making the roasts funny without overdoing them.</p>
+              </details>
+            </div>
           </article>
-          <article class="project" id="steals">
-            <div data-reveal>
-              <h4>Steals</h4>
+          <article class="project swap" id="steals">
+            <div class="show">
+              <div class="show-text">
+                <div data-reveal>
+                  <h3>Steals</h3>
+                  <p class="meta">Built with Claude Code</p>
+                </div>
+                <p data-decode>A desktop app that collects clearance deals from 39 stores, so the good ones are easy to find. It only runs on my computer for now.</p>
+              </div>
+              <figure class="stage-media" data-reveal>
+                <img src="/src/assets/steals.webp" width="1386" height="700" loading="lazy" alt="Steals showing 1,874 clearance items sorted by biggest discount, with filters for size and category" />
+              </figure>
             </div>
-            <p data-decode>A desktop app that collects clearance deals from 39 stores, so the good ones are easy to find. It only runs on my computer for now.</p>
-            <figure data-reveal>
-              <img src="/src/assets/steals.webp" width="1386" height="700" loading="lazy" alt="Steals showing 1,874 clearance items sorted by biggest discount, with filters for size and category" />
-            </figure>
+            <div class="more" data-reveal>
+              <details>
+                <summary>My part</summary>
+                <p>I decided what it should be: clothing only, Canadian stores only, which brands, no accounts, and a desktop app on Electron instead of Tauri. Claude Code wrote almost all the code.</p>
+              </details>
+              <details>
+                <summary>The hardest part</summary>
+                <p>Designing something people would want to use, choosing the stores, and scraping their Canadian sites in a way they allow, so the app doesn't get banned.</p>
+              </details>
+            </div>
           </article>
           <h3 class="group" data-reveal>Next</h3>
           <p class="next-up" data-decode>Planned for this winter break: training a small 125M model to imitate a 7B one, to learn how distillation works by doing it.</p>
@@ -198,7 +291,7 @@
         </section>
         <section id="contact">
           <h2 data-spec="contact">Contact</h2>
-          <p data-decode>I'm looking for a 2027 co-op in any area of computer science. If you have one, or just want to talk about AI, send me an email.</p>
+          <p data-decode>I'm looking for a co-op of 4 to 16 months starting May 2027, anywhere in Canada and in any area of computer science. If you have one, or just want to talk about AI, send me an email.</p>
           <dl class="skills" data-reveal>
             <div><dt>Email</dt><dd><a href="mailto:charlieqiuwork@gmail.com">charlieqiuwork@gmail.com</a></dd></div>
             <div><dt>LinkedIn</dt><dd><a href="https://www.linkedin.com/in/charlieqiu1/">linkedin.com/in/charlieqiu1</a></dd></div>
