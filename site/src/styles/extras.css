@@ -1,0 +1,64 @@
+/* The playful parts at the end of the page: co-op picker, headings race, lap (extras/). */
+.coop, .race, .lap { --hot: var(--acc); }
+:is(.coop, .race) button, .coop-mail { min-height: 44px; padding: 10px 16px; font: 500 15px/1.4 var(--mono); color: var(--ink); background: none; border: 1px solid var(--pencil); border-radius: 0; cursor: pointer; }
+:is(.coop, .race) button:hover { border-color: var(--ink); }
+:is(.coop, .race) :is(button, a):focus-visible { outline: 1px solid var(--acc); outline-offset: 2px; }
+.coop, .race, .lap-panel { border: 1px solid var(--faint); padding: 24px; min-width: 0; }
+
+.coop { margin: 28px 0 40px; }
+.coop-row { display: grid; grid-template-columns: 7ch 1fr; align-items: center; gap: 4px 16px; margin-bottom: 12px; font: 15px/1.4 var(--mono); }
+.coop-choices { display: flex; flex-wrap: wrap; gap: 8px; }
+.coop button[aria-pressed='true'] { border-color: var(--hot); box-shadow: inset 0 0 0 1px var(--hot); }
+.coop-years { display: grid; gap: 12px; max-width: 560px; margin: 24px 0 0; }
+.coop-year { display: grid; grid-template-columns: 7ch 1fr; gap: 4px 16px; font: 15px/28px var(--mono); }
+.coop-year > div { display: grid; grid-template-columns: repeat(12, 1fr); }
+.coop-year > div > span { display: grid; justify-items: center; gap: 4px; font-size: 14px; line-height: 1.4; color: var(--dim); }
+.coop-year i { width: min(28px, 90%); aspect-ratio: 1; border-radius: 50%; background: var(--faint); scale: 0.7; transition: background-color 300ms, scale 300ms; transition-delay: calc(var(--n, 0) * 28ms); }
+.coop-year i.on { background: var(--hot); scale: 1; }
+.coop-result { margin: 20px 0; font: 400 26px/1.25 var(--display); font-variant-numeric: lining-nums; }
+.coop-result b { font-weight: 900; color: var(--hot); }
+.coop-result span { white-space: nowrap; }
+.coop-mail { display: inline-block; padding: 12px 18px; background: var(--btn); border-color: var(--btn); text-decoration: none; }
+.coop .coop-mail { color: #14171c; }
+
+.race-lanes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px 32px; }
+.race h3 { margin: 0; font: 800 22px/1.2 var(--display); font-stretch: 87.5%; }
+.race-text { margin: 12px 0; min-height: 5.1em; font: 400 20px/1.45 var(--display); }
+.race-text .unwritten { opacity: 0; }
+.race-text .guess { color: var(--dim); font-style: italic; text-decoration: underline dashed 1px; text-underline-offset: 0.25em; }
+.race-text .miss { color: var(--dim); text-decoration: line-through; }
+.race-text .fixed { color: var(--hot); }
+.race-steps { margin: 0 0 20px; font: 14px/1.4 var(--mono); }
+.race-steps b { margin-right: 6px; font: 900 40px/1 var(--display); font-variant-numeric: lining-nums; }
+.race button[aria-disabled] { opacity: 0.5; cursor: default; }
+.race-note { margin: 16px 0 0; font: 14px/1.6 var(--mono); }
+
+.lap-panel { display: grid; grid-template-columns: 1.2fr 1fr; gap: 32px; align-items: center; }
+.lap svg, .lap-corner svg { display: block; width: 100%; }
+.lap-road, .lap-done { fill: none; stroke-linejoin: round; }
+.lap-road { stroke: var(--faint); stroke-width: 10; }
+.lap-done { stroke: var(--hot); stroke-width: 4; }
+.lap-car { fill: var(--hot); }
+.lap-total { margin: 0 0 12px; font: 900 48px/1 var(--display); font-variant-numeric: lining-nums tabular-nums; color: var(--hot); }
+.lap table { width: 100%; border-collapse: collapse; font: 15px/1.4 var(--mono); }
+.lap tr { border-top: 1px solid var(--faint); }
+.lap th { padding: 8px 0; text-align: left; font-weight: 400; color: var(--dim); }
+.lap td { text-align: right; }
+#lap { padding-bottom: 96px; }
+
+/* Only where the margin beside the text is wide enough for it. */
+.lap-corner { --hot: var(--acc); display: none; position: fixed; left: 24px; bottom: 24px; z-index: 5; width: 100px; pointer-events: none; font: 14px/1.6 var(--mono); text-align: center; color: var(--dim); }
+.lap-corner .lap-road { stroke-width: 18; }
+.lap-corner .lap-done { stroke-width: 9; }
+.lap-corner .lap-car { r: 16px; }
+@media (min-width: 1360px) { .lap-corner.is-on { display: block; } }
+
+@media (max-width: 819px) {
+  .coop, .race, .lap-panel { padding: 16px; }
+  .coop-row, .coop-year { grid-template-columns: minmax(0, 1fr); }
+  .coop-choices button { flex: 1 1 40%; }
+  .race-lanes, .lap-panel { grid-template-columns: minmax(0, 1fr); }
+  .race-text { min-height: 4.4em; }
+}
+@media (prefers-reduced-motion: reduce) { .coop-year i { transition: none; } }
+@media print { .coop, #flicker, #lap, .lap-corner { display: none !important; } }

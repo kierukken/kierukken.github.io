@@ -57,7 +57,6 @@
 .on-projects :is(.rail, .net-strip > *) { opacity: 0; }
 
 .skills { margin: 0; }
-#contact { padding-bottom: 96px; }
 .skills > div { display: grid; grid-template-columns: 20ch 1fr; gap: 0 16px; padding: 10px 0; border-top: 1px solid var(--faint); }
 .skills dt { color: var(--dim); }
 .skills dd { margin: 0; overflow-wrap: anywhere; }

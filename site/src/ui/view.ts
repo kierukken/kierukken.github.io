@@ -60,9 +60,19 @@ function showOutput(lenis: Lenis | null, onLook: () => void): void {
   }
 }
 
-/** Run `change` behind the verifier line sweeping down the page; at once where that isn't possible. */
-async function sweep(change: () => void): Promise<void> {
+/** How far the dotted edge reaches ahead of the solid part (output.css). */
+const DOTS_PX = 190;
+
+/** Run `change` while the new look spreads out from `from` in dots; at once where that isn't possible. */
+async function sweep(from: HTMLElement, change: () => void): Promise<void> {
   if (prefersReducedMotion() || !document.startViewTransition) return change();
+  const r = from.getBoundingClientRect();
+  const x = Math.min(innerWidth, Math.max(0, r.left + r.width / 2));
+  const y = Math.min(innerHeight, Math.max(0, r.top + r.height / 2));
+  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+  root.style.setProperty('--dots-x', `${x}px`);
+  root.style.setProperty('--dots-y', `${y}px`);
+  root.style.setProperty('--dots-far', `${far + DOTS_PX}px`);
   const t = document.startViewTransition(() => {
     root.classList.add('sweeping');
     change();
@@ -72,10 +82,10 @@ async function sweep(change: () => void): Promise<void> {
 }
 
 /** Writing can't be undone, so start over: sweep to an empty page, then load it from the top. */
-async function replay(lenis: Lenis | null): Promise<void> {
+async function replay(btn: HTMLElement, lenis: Lenis | null): Promise<void> {
   remember(false);
   forgetIntro();
-  await sweep(() => {
+  await sweep(btn, () => {
     root.classList.remove('output');
     root.classList.add('blank');
     lenis?.stop(); // the empty page must not scroll
@@ -109,10 +119,6 @@ export function mountView(getLenis: () => Lenis | null, onLook: () => void = () 
     btn.replaceChildren('Skip', rest);
   };
   relabel();
-  const scan = document.createElement('div');
-  scan.className = 'scan';
-  scan.setAttribute('aria-hidden', 'true');
-  document.body.append(scan);
   // Tab order follows the screen: in the draft right after the section links, in the output last.
   const place = () => {
     const nav = isOutput() ? null : document.querySelector('.section-index');
@@ -132,11 +138,11 @@ export function mountView(getLenis: () => Lenis | null, onLook: () => void = () 
     if (busy || performance.now() < settledAt) return;
     busy = true;
     if (isOutput()) {
-      void replay(getLenis());
+      void replay(btn, getLenis());
       return;
     }
     remember(true);
-    void sweep(showIt).finally(() => {
+    void sweep(btn, showIt).finally(() => {
       busy = false;
       settledAt = performance.now() + SETTLE_MS;
     });

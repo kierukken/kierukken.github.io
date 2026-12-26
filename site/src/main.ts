@@ -19,6 +19,10 @@ import { introImage, letterOf, makeGrid, sampleTargets } from './intro/source.ts
 import { mountLabelLab } from './lab/labelLab.ts';
 import { Reveal } from './ui/reveal.ts';
 import { mountShowcase } from './ui/showcase.ts';
+import { mountCards } from './ui/cards.ts';
+import { mountCoop } from './extras/coop.ts';
+import { mountLap } from './extras/lap.ts';
+import { mountRace } from './extras/race.ts';
 import { isSmall, mountTopBar } from './ui/topBar.ts';
 import { mountView } from './ui/view.ts';
 
@@ -141,6 +145,15 @@ async function init(): Promise<void> {
     mountLabelLab(document.querySelector<HTMLElement>('#label-lab')!);
   } catch (e) {
     console.error(e); // the published chart is still there
+  }
+  // Extras: if one breaks, the page reads the same without it.
+  const extras: [string, (el: HTMLElement) => void][] = [['.cards', mountCards], ['.coop', mountCoop], ['.race', mountRace], ['#lap', mountLap]];
+  for (const [selector, mount] of extras) {
+    try {
+      mount(document.querySelector<HTMLElement>(selector)!);
+    } catch (e) {
+      console.error(e);
+    }
   }
   const reveals = [...document.querySelectorAll<HTMLElement>('[data-reveal]')].map((el) => new Reveal(el));
   const panelRoot = document.querySelector<HTMLElement>('.net-panel');
