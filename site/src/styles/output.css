@@ -1,8 +1,7 @@
-/* The output: the finished page as ink on paper, and the sweep that brings it in. */
-.scan { display: none; }
+/* The output: the finished page as ink on paper, and the dots that bring it in. */
 
 /* Between "Generate it again" and the reload. */
-.blank .hero, .blank .page, .blank .section-index, .blank .skip-btn, .blank .net-strip { visibility: hidden; }
+.blank .hero, .blank .page, .blank .section-index, .blank .skip-btn, .blank .net-strip, .blank .lap-corner { visibility: hidden; }
 
 /* ---- output: ink on paper ---- */
 .output {
@@ -67,22 +66,33 @@
 .output .project p[data-decode] { margin: 0; }
 .output .more summary { font: 500 15px/1.4 var(--mono); }
 
+.output .card { --demo: #a35f00; --fail: #c4352d; }
+.output .card .meta { margin: 10px 0 0; }
+.output .card p:not(.meta) { font-size: 18px; line-height: 1.45; }
+.output .card dd { font-size: 18px; line-height: 1.45; }
+.output :is(.coop, .race, .lap, .lap-corner) { --hot: #a35f00; }
+
 .output .skills { font-size: 18px; }
 .output .skills dt { font: 14px/2 var(--mono); }
-.output #contact { padding-bottom: 60px; }
 .output #contact > p { font-size: clamp(26px, 3vw, 34px); line-height: 1.25; max-width: 30ch; margin-bottom: 28px; }
 .output #contact .skills { font: 16px/1.6 var(--mono); }
 
-/* ---- the verifier line sweeps the whole page ---- */
+/* ---- the new look spreads over the page in dots, from the button (ui/view.ts) ---- */
+@property --dots-r { syntax: '<length>'; inherits: false; initial-value: 0px; }
 ::view-transition { pointer-events: none; }
-::view-transition-old(root), ::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
-::view-transition-new(root) { animation: wipe var(--sweep, 900ms) cubic-bezier(0.55, 0.1, 0.3, 1) both; }
-.sweeping .scan { display: block; position: fixed; left: 0; top: 0; width: 100%; height: 3px; background: #ffb000; box-shadow: 0 0 18px 3px #ffb00088; view-transition-name: scan; }
-::view-transition-group(scan) { animation: drop var(--sweep, 900ms) cubic-bezier(0.55, 0.1, 0.3, 1) both; z-index: 5; }
-::view-transition-new(scan) { animation: none; }
-@keyframes wipe { from { clip-path: inset(0 0 100% 0); } to { clip-path: inset(0); } }
-/* top, not transform: a composited line would run ahead of the clip it is drawing. */
-@keyframes drop { from { top: 0; } to { top: 100vh; } }
+.sweeping::view-transition-old(root) { animation: none; }
+.sweeping::view-transition-new(root) {
+  animation: spread var(--sweep, 900ms) cubic-bezier(0.45, 0.1, 0.4, 1) both;
+  mix-blend-mode: normal;
+  /* Solid up to 130px behind the front; from there to 60px past it, dots only. */
+  mask-image:
+    radial-gradient(circle at var(--dots-x) var(--dots-y), #000 calc(var(--dots-r) - 130px), #0000 calc(var(--dots-r) - 129px)),
+    radial-gradient(circle, #000 5px, #0000 6px),
+    radial-gradient(circle at var(--dots-x) var(--dots-y), #000 var(--dots-r), #0000 calc(var(--dots-r) + 60px));
+  mask-size: auto, 14px 14px, auto;
+  mask-composite: add, intersect, add;
+}
+@keyframes spread { from { --dots-r: 0px; } to { --dots-r: var(--dots-far); } }
 
 @media (max-width: 819px) {
   .output body { font-size: 19px; }
@@ -109,6 +119,8 @@
   figure, .stage, .facts, .more details { break-inside: avoid; }
   h2, h3, .meta { break-after: avoid; }
   .stage-bar button, .stage-note { display: none; }
+  /* A video prints as an empty box: its picture stands in, small. */
   #league-wrapped figure { display: none; }
-  #league-wrapped .show { grid-template-columns: minmax(0, 1fr) !important; } /* a video prints as an empty box */
+  #league-wrapped .card-pic > img { display: block !important; width: auto; max-height: 320px; margin: 0 auto; }
+  .card { break-inside: avoid; }
 }

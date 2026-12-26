@@ -52,6 +52,16 @@ export const SCRIPTS: Record<string, SpecScript> = {
     final: 'Contact',
     passes: [{ drafts: ['Contact'], accept: 1 }],
   },
+  flicker: {
+    id: 'flicker',
+    final: 'Why the headings flicker',
+    passes: [{ drafts: ['Why', ' the headings', ' blink'], accept: 2, correction: ' flicker' }],
+  },
+  lap: {
+    id: 'lap',
+    final: 'Your lap of the page',
+    passes: [{ drafts: ['Your lap', ' of', ' the track'], accept: 2, correction: ' the page' }],
+  },
   projects: {
     id: 'projects',
     final: 'Selected projects',

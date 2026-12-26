@@ -188,85 +188,62 @@
               </details>
             </div>
           </article>
-          <article class="project swap" id="uw-scavenger">
-            <div class="show">
-              <div class="show-text">
-                <div data-reveal>
-                  <h3>UW Scavenger</h3>
-                  <p class="meta">Hack the North 2024 · team of 4 · Python · Groq API · HTML/CSS · <a href="https://github.com/savirsingh/uw-scavenger-htn-2024">GitHub</a></p>
-                </div>
-                <p data-decode>A scavenger hunt that helps new students learn the Waterloo campus. I designed the interface and wrote the script that asks an LLM for riddle-style hints.</p>
+          <h3 class="group" data-reveal>Smaller projects</h3>
+          <div class="cards">
+            <article class="card" id="uw-scavenger" data-reveal>
+              <div class="card-pic"><div class="stage" data-demo="scavenger"></div></div>
+              <div class="card-text">
+                <h4>UW Scavenger</h4>
+                <p>A scavenger hunt that helps new students learn the Waterloo campus.</p>
+                <p class="meta">Hack the North 2024 · team of 4 · Python · Groq API · HTML/CSS · <a href="https://github.com/savirsingh/uw-scavenger-htn-2024">GitHub</a></p>
+                <details>
+                  <summary>More<span class="sr-text"> about UW Scavenger</span></summary>
+                  <dl>
+                    <div><dt>My part</dt><dd>I designed the interface and wrote the script that asks an LLM for riddle-style hints.</dd></div>
+                    <div><dt>How it works</dt><dd>An organizer describes each item and where it's hidden, and an LLM turns that into a riddle that never names the item. Players enter the code they find on the item to get the next riddle.</dd></div>
+                    <div><dt>How it went</dt><dd>We finished a working version in 36 hours and demoed it twice.</dd></div>
+                  </dl>
+                </details>
               </div>
-              <div class="stage" data-demo="scavenger" data-reveal></div>
-            </div>
-            <dl class="facts" data-reveal>
-              <div><dt>to build it</dt><dd>36 h</dd></div>
-              <div><dt>live demos</dt><dd>2</dd></div>
-              <div><dt>riddles per hunt</dt><dd>3</dd></div>
-            </dl>
-            <div class="more" data-reveal>
-              <details>
-                <summary>How it works</summary>
-                <p>An organizer describes each item and where it's hidden, and an LLM turns that into a riddle that never names the item. Players enter the code they find on the item to get the next riddle.</p>
-              </details>
-              <details>
-                <summary>How it went</summary>
-                <p>We finished a working version and demoed it twice.</p>
-              </details>
-            </div>
-          </article>
-          <article class="project" id="league-wrapped">
-            <div class="show">
-              <div class="show-text">
-                <div data-reveal>
-                  <h3>League Wrapped</h3>
-                  <p class="meta">Built with Claude Code</p>
-                </div>
-                <p data-decode>It turns a player's year of League of Legends into a short video that makes fun of their stats. This one is mine.</p>
+            </article>
+            <article class="card" id="league-wrapped" data-reveal>
+              <div class="card-pic">
+                <img src="/src/assets/league-wrapped.webp" width="540" height="960" loading="lazy" alt="" />
+                <figure class="stage-media">
+                  <video controls muted playsinline preload="none" width="540" height="960" poster="/src/assets/league-wrapped.webp" src="/src/assets/league-wrapped.mp4" aria-label="My 2026 League of Legends recap video, 54 seconds, no sound"></video>
+                </figure>
               </div>
-              <figure class="stage-media tall" data-reveal>
-                <video controls muted playsinline preload="none" width="540" height="960" poster="/src/assets/league-wrapped.webp" src="/src/assets/league-wrapped.mp4" aria-label="My 2026 League of Legends recap video, 54 seconds, no sound"></video>
-              </figure>
-            </div>
-            <div class="more" data-reveal>
-              <details>
-                <summary>How it works</summary>
-                <p>The stats come from the Riot API. Claude Code proposed which ones to use, and I said which to keep.</p>
-              </details>
-              <details>
-                <summary>My part</summary>
-                <p>The idea, the format and the tone. I researched the tech stack first, then left the final choice to Claude Code.</p>
-              </details>
-              <details>
-                <summary>The hardest part</summary>
-                <p>Making the roasts funny without overdoing them.</p>
-              </details>
-            </div>
-          </article>
-          <article class="project swap" id="steals">
-            <div class="show">
-              <div class="show-text">
-                <div data-reveal>
-                  <h3>Steals</h3>
-                  <p class="meta">Built with Claude Code</p>
-                </div>
-                <p data-decode>A desktop app that collects clearance deals from 39 stores, so the good ones are easy to find. It only runs on my computer for now.</p>
+              <div class="card-text">
+                <h4>League Wrapped</h4>
+                <p>It turns a player's year of League of Legends into a short video that makes fun of their stats.</p>
+                <p class="meta">Built with Claude Code</p>
+                <details>
+                  <summary>More<span class="sr-text"> about League Wrapped</span></summary>
+                  <dl>
+                    <div><dt>My part</dt><dd>The idea, the format and the tone. I researched the tech stack first, then left the final choice to Claude Code. The video here is mine.</dd></div>
+                    <div><dt>How it works</dt><dd>The stats come from the Riot API. Claude Code proposed which ones to use, and I said which to keep.</dd></div>
+                    <div><dt>The hardest part</dt><dd>Making the roasts funny without overdoing them.</dd></div>
+                  </dl>
+                </details>
               </div>
-              <figure class="stage-media" data-reveal>
-                <img src="/src/assets/steals.webp" width="1386" height="700" loading="lazy" alt="Steals showing 1,874 clearance items sorted by biggest discount, with filters for size and category" />
-              </figure>
-            </div>
-            <div class="more" data-reveal>
-              <details>
-                <summary>My part</summary>
-                <p>I decided what it should be: clothing only, Canadian stores only, which brands, no accounts, and a desktop app on Electron instead of Tauri. Claude Code wrote almost all the code.</p>
-              </details>
-              <details>
-                <summary>The hardest part</summary>
-                <p>Designing something people would want to use, choosing the stores, and scraping their Canadian sites in a way they allow, so the app doesn't get banned.</p>
-              </details>
-            </div>
-          </article>
+            </article>
+            <article class="card" id="steals" data-reveal>
+              <div class="card-pic"><img src="/src/assets/steals.webp" width="1386" height="700" loading="lazy" alt="Steals showing 1,874 clearance items sorted by biggest discount, with filters for size and category" /></div>
+              <div class="card-text">
+                <h4>Steals</h4>
+                <p>A desktop app that collects clearance deals from 39 stores, so the good ones are easy to find.</p>
+                <p class="meta">Built with Claude Code</p>
+                <details>
+                  <summary>More<span class="sr-text"> about Steals</span></summary>
+                  <dl>
+                    <div><dt>My part</dt><dd>I decided what it should be: clothing only, Canadian stores only, which brands, no accounts, and a desktop app on Electron instead of Tauri. Claude Code wrote almost all the code.</dd></div>
+                    <div><dt>The hardest part</dt><dd>Designing something people would want to use, choosing the stores, and scraping their Canadian sites in a way they allow, so the app doesn't get banned.</dd></div>
+                    <div><dt>Where it runs</dt><dd>Only on my computer for now.</dd></div>
+                  </dl>
+                </details>
+              </div>
+            </article>
+          </div>
           <h3 class="group" data-reveal>Next</h3>
           <p class="next-up" data-decode>Planned for this winter break: training a small 125M model to imitate a 7B one, to learn how distillation works by doing it.</p>
         </section>
@@ -291,13 +268,43 @@
         </section>
         <section id="contact">
           <h2 data-spec="contact">Contact</h2>
-          <p data-decode>I'm looking for a co-op of 4 to 16 months starting May 2027, anywhere in Canada and in any area of computer science. If you have one, or just want to talk about AI, send me an email.</p>
+          <p data-decode>I'm looking for a co-op starting in May 2027 (4 to 16 months) or September 2027 (8 or 12 months), anywhere in Canada and in any area of computer science. If you have one, or just want to talk about AI, send me an email.</p>
+          <div class="coop" data-email="charlieqiuwork@gmail.com" data-reveal hidden></div>
           <dl class="skills" data-reveal>
             <div><dt>Email</dt><dd><a href="mailto:charlieqiuwork@gmail.com">charlieqiuwork@gmail.com</a></dd></div>
             <div><dt>LinkedIn</dt><dd><a href="https://www.linkedin.com/in/charlieqiu1/">linkedin.com/in/charlieqiu1</a></dd></div>
             <div><dt>GitHub</dt><dd><a href="https://github.com/kierukken">github.com/kierukken</a></dd></div>
             <div><dt>Résumé</dt><dd><a href="/Charlie_Qiu_Resume.pdf" download>Download PDF</a></dd></div>
           </dl>
+        </section>
+        <section id="flicker">
+          <h2 data-spec="flicker">Why the headings flicker</h2>
+          <p data-decode>On the dark version of this page, the headings write themselves the way a fast language model does. A small model guesses ahead, and a big one checks.</p>
+          <div class="race" data-reveal>
+            <div class="race-lanes">
+              <div>
+                <h3>One word at a time</h3>
+                <p class="race-text">What pulled me in was how powerful these models are, and I wanted to know why.</p>
+                <p class="race-steps"><b>16</b> big-model steps</p>
+              </div>
+              <div>
+                <h3>Speculative decoding</h3>
+                <p class="race-text">What pulled me in was how powerful these models are, and I wanted to know why.</p>
+                <p class="race-steps"><b>4</b> big-model steps</p>
+              </div>
+            </div>
+            <p class="race-note">The small model guesses four words. The big model checks them all in one step, keeps the right ones and fixes the first wrong one. The guesses here are scripted.</p>
+          </div>
+        </section>
+        <section id="lap" class="lap" hidden>
+          <h2 data-spec="lap">Your lap of the page</h2>
+          <div class="lap-panel" data-reveal>
+            <div class="lap-track" aria-hidden="true"></div>
+            <div>
+              <p class="lap-total"></p>
+              <table aria-label="Your time in each section"><tbody></tbody></table>
+            </div>
+          </div>
         </section>
       </main>
       <aside class="rail" aria-hidden="true"><div class="net-panel"></div></aside>

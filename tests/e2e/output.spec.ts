@@ -61,7 +61,7 @@ test.describe('reading the output', () => {
     await page.goto('/');
     await readOutput(page);
     const btn = (await button(page).boundingBox())!;
-    const list = (await page.locator('#contact dl').boundingBox())!;
+    const list = (await page.locator('#lap table').boundingBox())!;
     expect(btn.y).toBeGreaterThanOrEqual(list.y + list.height);
     await button(page).focus();
     await page.keyboard.press('Shift+Tab');
@@ -77,7 +77,7 @@ test('a link with ?view=output opens the light page at once, without remembering
   await expect(html(page)).toHaveClass(/output/);
   await expect(button(page)).toHaveText('Generate it again');
   await expect(page.locator('.intro-canvas')).toHaveCount(0);
-  await expect(page.locator('#contact p .decode-layer')).toContainText('starting May 2027');
+  await expect(page.locator('#contact p .decode-layer')).toContainText('starting in May 2027');
   expect(await page.evaluate(() => localStorage.getItem('view'))).toBeNull();
   // Replaying leaves the link behind, or it would open finished again.
   const reloaded = page.waitForEvent('load');
@@ -148,7 +148,7 @@ test.describe('coming back', () => {
     await expect(html(page)).toHaveClass(/output/);
     await expect(button(page)).toBeAttached();
     await page.waitForTimeout(600); // fonts and Lenis settle
-    await expect(page.locator('#steals h3')).toBeInViewport({ ratio: 1 });
+    await expect(page.locator('#steals h4')).toBeInViewport({ ratio: 1 });
   });
 
   test('reduced motion gets the output without a button', async ({ browser }) => {
@@ -194,35 +194,44 @@ test.describe('coming back', () => {
   });
 });
 
-test('the amber line stays on the edge of the light page', async ({ page }) => {
+test('the light page spreads out from the button in dots', async ({ page }) => {
   await returningVisitor(page);
-  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('--sweep', '1500ms')));
+  await page.addInitScript(() => document.addEventListener('DOMContentLoaded', () => document.documentElement.style.setProperty('--sweep', '4000ms')));
   await page.goto('/');
+  const b = (await button(page).boundingBox())!;
   await button(page).click();
   await expect(html(page)).toHaveClass(/sweeping/);
-  await page.waitForTimeout(350); // well into the sweep, still moving
+  // Hold it a quarter of the way.
+  await page.evaluate(async () => {
+    await new Promise(requestAnimationFrame);
+    for (const a of document.getAnimations()) {
+      if ((a as CSSAnimation).animationName !== 'spread') continue;
+      a.pause();
+      a.currentTime = 1300;
+    }
+  });
   const shot = (await page.screenshot()).toString('base64');
-  // Read the left edge, top to bottom: light page, then the line, then the dark draft.
-  const gap = await page.evaluate(async (b64) => {
+  // Share of light pixels in a box beside the button, and in the corner furthest from it.
+  const light = await page.evaluate(async ([b64, y]) => {
     const img = new Image();
     img.src = `data:image/png;base64,${b64}`;
     await img.decode();
-    const c = Object.assign(document.createElement('canvas'), { width: 1, height: img.height });
+    const c = Object.assign(document.createElement('canvas'), { width: img.width, height: img.height });
     const ctx = c.getContext('2d')!;
     ctx.drawImage(img, 0, 0);
-    const px = ctx.getImageData(0, 0, 1, img.height).data;
-    let light = -1;
-    let line = -1;
-    for (let y = 0; y < img.height; y++) {
-      const [r, g, b] = px.slice(y * 4, y * 4 + 3);
-      if (r > 200 && b > 200) light = y;
-      if (r > 240 && g > 160 && g < 200 && b < 40) line = y;
-    }
-    return { light, line };
-  }, shot);
-  expect(gap.light).toBeGreaterThan(0);
-  expect(gap.line).toBeGreaterThan(0);
-  expect(Math.abs(gap.line - gap.light)).toBeLessThanOrEqual(12);
+    const k = img.width / innerWidth;
+    const share = (l: number, t: number) => {
+      const px = ctx.getImageData(l * k, t * k, 40, 40).data;
+      let n = 0;
+      for (let i = 0; i < px.length; i += 4) if (px[i] > 200 && px[i + 2] > 200) n++;
+      return n / (px.length / 4);
+    };
+    return { near: share(innerWidth - 40, y), far: share(0, innerHeight * 0.1) };
+  }, [shot, b.y - 60] as const);
+  expect(light.near).toBeGreaterThan(0.4); // dots at the least
+  expect(light.far).toBeLessThan(0.2);
+  await page.evaluate(() => document.getAnimations().forEach((a) => a.play()));
+  await expect(html(page)).not.toHaveClass(/sweeping/, { timeout: 8000 });
 });
 
 test('paper leaves out the video', async ({ page }) => {
@@ -231,7 +240,8 @@ test('paper leaves out the video', async ({ page }) => {
   await readOutput(page);
   await page.emulateMedia({ media: 'print' });
   await expect(page.locator('#league-wrapped figure')).toBeHidden();
-  await expect(page.locator('#steals figure')).toBeVisible();
+  for (const id of ['#league-wrapped', '#steals']) await expect(page.locator(`${id} img`)).toBeVisible();
+  for (const extra of ['.coop', '#flicker', '#lap', '.lap-corner']) await expect(page.locator(extra)).toBeHidden();
 });
 
 test('links in the output stay dark when pointed at', async ({ page }) => {
@@ -254,13 +264,13 @@ test('in the output the button comes last and covers no text at any width', asyn
       await page.evaluate((top) => scrollTo({ top, behavior: 'instant' }), y);
       const { btn, list } = await page.evaluate(() => ({
         btn: document.querySelector('.skip-btn')!.getBoundingClientRect().top,
-        list: document.querySelector('#contact dl')!.getBoundingClientRect().bottom,
+        list: document.querySelector('#lap table')!.getBoundingClientRect().bottom,
       }));
       expect(btn, `${width} at ${y}`).toBeGreaterThanOrEqual(list);
     }
   }
-  // Tab order follows what is on screen: the last contact link, then the button.
-  await page.locator('#contact dl a').last().focus();
+  // Tab order follows what is on screen: the last thing to press, then the button.
+  await page.locator('.race button').focus();
   await page.keyboard.press('Tab');
   await expect(button(page)).toBeFocused();
 });

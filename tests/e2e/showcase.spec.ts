@@ -16,9 +16,10 @@ for (const path of ['/', '/?view=output']) {
         const out: string[] = [];
         const wide = document.documentElement.scrollWidth - innerWidth;
         if (wide > 0) out.push(`page scrolls sideways by ${wide}`);
-        for (const e of document.querySelectorAll<HTMLElement>('#next :is(h3, .meta, .facts dd, .facts dt, .stage, .stage-bar, .stage-bar button, .stage-media, summary, .more p)')) {
+        for (const e of document.querySelectorAll<HTMLElement>('#next :is(h3, .meta, .facts dd, .facts dt, .stage, .stage-bar, .stage-bar button, .stage-media, summary, .more p), .card :is(h4, p, dd, .stage-bar), .coop, .coop *, .race, .race *, .lap-panel, .lap-panel *')) {
           const r = e.getBoundingClientRect();
-          if (r.left < 0 || r.right > innerWidth + 0.5 || e.scrollWidth > e.clientWidth + 1) out.push(`${e.closest('article')?.id} ${e.className || e.tagName} spills`);
+          if (!r.width || e.matches('.sr-text')) continue;
+          if (r.left < 0 || r.right > innerWidth + 0.5 || e.scrollWidth > e.clientWidth + 1) out.push(`${e.closest('article, section')?.id} ${e.getAttribute('class') || e.tagName} spills`);
         }
         for (const s of document.querySelectorAll('.show')) {
           const [a, b] = [...s.children].map((c) => c.getBoundingClientRect());
@@ -49,6 +50,8 @@ test('each demo answers its button, by mouse and by keyboard', async ({ page }) 
   await show(page, '#minecraft .stage');
   await press(page, 'minecraft').click();
   await expect(status(page, 'minecraft')).toHaveText('server up again', { timeout: 5000 });
+  await page.locator('#uw-scavenger summary').click();
+  await expect(page.locator('.cards')).not.toHaveClass(/is-moving/); // while it glides, Playwright's retries scroll the page
   await show(page, '#uw-scavenger .stage');
   await press(page, 'uw-scavenger').click();
   await expect(status(page, 'uw-scavenger')).toHaveText('code accepted · riddle 2 of 3', { timeout: 4000 });
